@@ -1,0 +1,147 @@
+"""Agent tools for evidence capture, replay, constrained repair and read-back."""
+import argparse
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+import eda
+from eda import require
+import model
+import report
+from solver import solve
+from topology import STRAPS, trace, specification
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def save(path, data):
+    path.write_bytes(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False).encode())
+
+
+def hashes(folder):
+    files, _ = eda._project(folder.resolve())
+    return {k: hashlib.sha256(p.read_bytes()).hexdigest() for k,p in files.items()}
+
+
+def read_boards(boards, output, replay=None):
+    reports = {}
+    for b in 'HAB':
+        folder = boards/b
+        r = load(replay/b/'report.json') if replay else eda.export(folder,output/b)
+        require(r['sha256']==hashes(folder), '源文件与检查记录不符 / '+b)
+        reports[b] = r
+    require(len({r['version'] for r in reports.values()})==1, '编辑器版本不一致')
+    return reports
+
+
+def diagnose(case, record, reports, replay):
+    require(set(case)=={'request','approved','facts'}, '案例须有 request、approved、facts')
+    require(case['request']==record['request'], '模型回复和用户原文不匹配')
+    task = model.validate(case['request'],json.loads(record['raw']))
+    require(task==model.canonical(case['approved']), '模型提取与用户确认的权限或装配要求不符')
+    facts = case['facts']
+    mapped = trace(reports,facts)
+    spec = specification(mapped,task,facts)
+    result = solve(spec)
+    # A reviewed plan cannot be applied to different files, assembly facts or user constraints.
+    signature = [case,task,{b:r['sha256'] for b,r in reports.items()},result['plan']]
+    digest = hashlib.sha256(json.dumps(signature,sort_keys=True,allow_nan=False).encode()).hexdigest()
+    return dict(request=case['request'],source=facts['source'],mode='replay' if replay else 'live',
+                trace=mapped,spec=spec,result=result,revision=None,version=reports['H']['version'],
+                approval=digest if result['status']=='REPAIR' else None)
+
+
+def revise(boards, staged, data, case, before):
+    facts = deepcopy(case['facts'])
+    plan = data['result']['plan']
+    changes = []
+    expected = {b:deepcopy(r['parts']) for b,r in before.items()}
+    for b in 'HAB':
+        target = staged/'boards'/b
+        shutil.copytree(boards/b,target)
+        require(hashes(target)==before[b]['sha256'], b+' 原工程已发生变化')
+        if b=='H':
+            continue
+        old = data['trace'][b]
+        new = plan['ohms'][b]
+        if new != old['ohms']:
+            require(b in case['approved']['resistors'], '不可修改 '+b)
+            refs = list(old['pullups'].values())
+            if new:
+                eda.patch(target,dict.fromkeys(refs,new))
+                for ref in refs:
+                    expected[b][ref]['value'] = str(new)
+                if b in facts['dnp']:
+                    facts['dnp'].remove(b)
+            else:
+                facts['dnp'].append(b)
+            for ref in refs:
+                changes.append(f"{b}.{ref}  {old['ohms'] or 'DNP'} → {new or 'DNP'}")
+        if plan['addr'][b]!=old['addr']:
+            require(b in case['approved']['jumpers'], '跳帽已锁定 / '+b)
+            strap = next(k for k,v in STRAPS.items() if v==plan['addr'][b])
+            facts['straps'][b]=strap
+            changes.append(f"{b}.JP1  {old['strap']} → {strap}  (0x{plan['addr'][b]:02X})")
+    require(len(changes)==plan['cost'], '实际改动数不符')
+    save(staged/'assembly.json',facts)
+    after = read_boards(staged/'boards',staged/'after')
+    for b in 'HAB':
+        require(after[b]['version']==before[b]['version'], b+' 复验版本不符')
+        require(expected[b]==after[b]['parts'], b+' 读回属性或网络超出批准范围')
+        if expected[b]==before[b]['parts']:
+            require(after[b]['sha256']==before[b]['sha256'], b+' 冻结文件被修改')
+        require(hashes(boards/b)==before[b]['sha256'], b+' 源工程发生变化')
+    restored = load(staged/'assembly.json')
+    mapped = trace(after,restored)
+    frozen = dict(states=case['approved']['states'],resistors=[],jumpers=[])
+    verification = solve(specification(mapped,frozen,restored))
+    require(verification['status']=='PASS' and
+            all(verification['plan'][k]==plan[k] for k in ('ohms','addr')), '改版回读不吻合')
+    return dict(changes=changes,verification=verification)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('case',type=Path)
+    p.add_argument('record',type=Path,help='model.py 的输出')
+    p.add_argument('output',type=Path,help='新建目录')
+    p.add_argument('--boards',type=Path,default=Path('examples/boards'))
+    p.add_argument('--replay',type=Path,help='离线回放已导出的证据，不能写改版')
+    p.add_argument('--approve',help='复核过的方案 SHA-256，新鲜导出后才可改副本')
+    a=p.parse_args()
+    require(not (a.approve and a.replay),'回放不能写改版')
+    out,boards=a.output.absolute().resolve(),a.boards.resolve()
+    require(not out.exists() and boards not in out.parents,'输出须为源工程外的新目录')
+    case,record=load(a.case),load(a.record)
+    out.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        stage=Path(tmp)/'output'
+        stage.mkdir()
+        before=read_boards(boards,stage/'before',a.replay)
+        data=diagnose(case,record,before,a.replay is not None)
+        if a.approve:
+            require(a.approve==data['approval'],'未授权此方案，或无可执行的改版')
+            data['revision']=revise(boards,stage,data,case,before)
+        save(stage/'case.json',case)
+        save(stage/'model.json',record)
+        save(stage/'decision.json',data)
+        (stage/'report.html').write_bytes(report.render(data).encode())
+        stage.rename(out)
+    status=data['result']['status']
+    print(status,data['result']['question']['text'] if status=='ASK' else data['result']['plan'])
+    if a.approve:
+        print('复验 PASS')
+    elif data['approval']:
+        print('方案摘要',data['approval'])
+
+
+if __name__=='__main__':
+    try:
+        main()
+    except (ValueError,KeyError,RuntimeError,OSError) as exc:
+        raise SystemExit('拒绝出具结论 / '+str(exc))

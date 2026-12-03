@@ -1,0 +1,4 @@
+interface:
+  display_name: "多板接口诊断与改版助手"
+  short_description: "核对多板 I²C 组合中的上拉和地址冲突，求解并复验最少改动方案"
+  default_prompt: "用 $boardweaver 核对我的三块嘉立创 EDA 工程。"
