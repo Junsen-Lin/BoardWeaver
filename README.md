@@ -2,6 +2,72 @@
 
 同一块主板能分别接两块传感器板，为什么一起接就超限？改完后，拔掉任意一块子板还满足要求吗？
 
-本项目为嘉立创 EDA 热身赛 AI Agent 赛道开发。首版目标为单电压域、无缓冲的 I²C 接口。模型提取用户的装配要求，程序从原生工程核对网络，计算让所有指定组合满足条件的最少改动方案，再在副本上复验。电容范围影响结论时提供具体反例和可以核实的阈值。
+BoardWeaver 用嘉立创 EDA CLI 从主板 H 和子板 A、B 读取原理图与 PCB。Agent 根据中文要求确认装配组合、允许修改的元件和证据来源。求解器追踪接口两端的引脚、并联上拉与地址，在指定库存内寻找改动最少的方案。经确认后只改副本，重新打开三个工程，按读回的实际数值、网络和装配表复验。
 
-项目刚启动。目标及验证记录将随实现更新。源码与自建示例采用 MIT 许可证。
+#嘉立创EDA AI生态热身赛
+
+## 先看两次实际改版
+
+主板接外部 3.3 V 主控，子板各有一颗 TMP102。三块板分开做设计规则检查均通过。要求单接 A、单接 B、双接均可用时，出现以下结果。
+
+| 输入 | 需要解决的问题 | 最少改动与副本复验 |
+|---|---|---|
+| 双接时每线最多 260 pF，子板同地址 | 双接时每线电流预算超限，地址也重复 | 4 颗上拉改为 5.6 kΩ，B.JP1 改接 2–3。三种组合通过。双接上界 2.84 mA、274.12 ns |
+| 地址不同，双接电容上限待核实，范围 250–310 pF | 部分条件下有解。Agent 追问并从回答中提取 0.290 nF | 确认 290 pF 后，A 改 4.7 kΩ、B 改 5.6 kΩ，共 4 颗。双接上界 2.96 mA、293.39 ns，最差相对余量仅 1.31% |
+
+这里的“通过”指软件检查。工程为新建的可编辑教学设计，无实物测量。电容、线束、外部主控和装配是给定条件。“预算表 C-2”是问答样例中的虚构依据。
+
+[原始三板](examples/boards) · [联合改版证据](evidence/combined) · [290 pF 改版证据](evidence/resolved) · [目标验收与方法](ACCEPTANCE.md)
+
+每套证据的 `boards` 为修改后的完整工程，`assembly.json` 记录跳帽和未装件。打开各目录的 `.eprj3` 查看设计。用浏览器打开本地 `report.html` 查看逐脚路径、装配比较和变更。前后两次导出的网表、属性、预览和规则结果分别在 `before`、`after`。
+
+![A 板原理图](evidence/combined/before/A/sch.png)
+
+## 最快复现
+
+在仓库根目录运行。离线只需要 Python 3.8+ 标准库，不登录账号、不启动编辑器。命令生成的新目录不能已存在。
+
+```sh
+python -X utf8 tools/verify_examples.py
+python -X utf8 -m unittest discover -s tests
+python -X utf8 tools/benchmark.py
+python -X utf8 boardweaver.py examples/cases/unknown.json evidence/model/unknown.json runs/ask --replay evidence/combined/before
+python -X utf8 clarify.py runs/ask examples/answer.txt runs/reply --record evidence/reply/reply.json --confirm-pf 290
+python -X utf8 boardweaver.py runs/reply/case.json evidence/model/unknown.json runs/answer --replay evidence/combined/before
+```
+
+首条命令重算 7 个案例并核对两套副本。最后三条展示 ASK → REPAIR。回放只读已存网表，不能授权写入。输出目录中 `decision.json` 保存机器可读的证据。
+
+## 和 Agent 对话
+
+本机实测 Windows、嘉立创 EDA 国内专业版 4.1.117.3627a1cf 半离线模式、Codex CLI 0.171.0-alpha.13.2、OpenAI 模型标识 `gpt-6.2-sol`。需在 PATH 中找到 `lceda-pro`、`codex` 并登录 Codex。使用前核对当前官方版本。模型调用使用自己的服务额度。
+
+```sh
+python -X utf8 assistant.py examples/cases/unknown.json runs/chat --model gpt-6.2-sol
+```
+
+1. 核实外部参数。可以沿用样例需求或写新的中文指令。仅需求和追问内容交给模型，工程、网表和预置答案不放入提示词。不要输入敏感数据。
+2. 对照模型引用确认接法和权限。没有依据时停止。程序核对原生工程并返回诊断。
+3. 遇到 ASK，输入有来源的上界并核实单位。单次读数和典型值不足以确认上界。
+4. 遇到 REPAIR，先看报告。只在同意时输入完整方案摘要执行改版。跳帽和不装电阻落在装配表，不会凭空修改导线。执行前再做一次现场导出。源文件、任务或方案变更会使原摘要失效。
+
+也可让宿主读取 [Agent Skill](skills/boardweaver/SKILL.md)。没有编辑器时给对话命令加 `--replay evidence/combined/before`，仍会调用模型，但不会写改版。
+
+## 分步实测
+
+```sh
+python -X utf8 model.py examples/cases/combined.json runs/model.json --model gpt-6.2-sol
+python -X utf8 boardweaver.py examples/cases/combined.json runs/model.json runs/plan
+python -X utf8 boardweaver.py examples/cases/combined.json runs/model.json runs/revised --approve 已核对的完整摘要
+```
+
+第三条需替换最后一项。程序只在全部读回复验通过后保留改版目录。用 `--boards` 指向含 H、A、B 的其他工程目录。批量运行时 `approved` 是人工核对过的权限和装配清单，模型提取必须与之吻合。模型的原文引用检查只能证明引用存在，不能代替人工核实语义。
+
+## 适用边界
+
+- 首版支持示例所示的直连、同电压域 I²C 结构。H 是接口转接板。外部主控的引脚角色和驱动能力需单独核实。H.J3 为电源、地、SDA、SCL，H.J1 和 H.J2 分别接 A、B 的 J1。线束数组按主板针号列出子板针号。电阻从网络定位，不要求跨板网名相同。
+- 子板用 TMP102AIDRLR，JP1 连接 1–2 / 2–3 对应 0x48 / 0x49。每板 SDA、SCL 上拉同值，装配表列出成对未装的板。自定义设计应逐项检查 [样例字段](examples/cases/combined.json)。
+- 工程限完整的四文件、单板、单图页结构。要求明确的器件值、独立器件模板和全部联网的引脚。未知元件、连接冲突、格式或设计规则失败均停止。不能处理任意拓扑、缓冲器、多电压域或热插拔。
+- 判定只涉及地址、上拉电流预算和一阶 RC 上升时间。未覆盖漏电、分布参数、时钟波形、固件或通信可靠性。没有授权不得修改原设计。用户自有图纸和模型记录可能含个人信息，发布前须自行检查。
+
+源码和自建示例采用 [MIT](LICENSE) 许可证。参考 [活动规则](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)、[官方 CLI Skill](https://github.com/easyeda/easyeda-cli-skill)。
