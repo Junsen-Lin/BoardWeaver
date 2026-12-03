@@ -6,6 +6,8 @@ choice exists and at least one corner has a solution. Check cost, count and
 worst margin, allowing ties. Compare question policies and omitted assemblies
 only on cases requiring all three states. Each answer reveals one bound from
 the same seeded hidden corner. Fixed questionnaire requests all unknown bounds.
+Six fixed orders instead ask one unresolved bound only on ASK and stop at the
+same criterion as the adaptive policy. Best/worst are by whole-suite totals.
 Invalid releases / false rejections use all states at that corner as ground truth.
 """
 import json
@@ -13,7 +15,7 @@ import random
 import sys
 from collections import Counter
 from fractions import Fraction as F
-from itertools import product
+from itertools import permutations, product
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -100,7 +102,7 @@ def audit(result, corners):
         assert result['plan'] is None
 
 
-def simulate(spec, mode, truth, gold, stats):
+def simulate(spec, mode, truth, gold, stats, order=None):
     keep = {'singles_only': ['A','B'], 'dual_only':['AB']}.get(mode, STATES)
     states = {s:spec['states'][s] for s in keep}
     requests = 0
@@ -111,7 +113,8 @@ def simulate(spec, mode, truth, gold, stats):
         result = solve(dict(spec, states=states))
         if result['status'] != 'ASK':
             break
-        s = result['question']['state']
+        s = (next(k for k in order if states[k][0] != states[k][1]) if order
+             else result['question']['state'])
         assert states[s][0] != states[s][1]
         requests += 1
         states[s] = [truth[s]]*2
@@ -130,6 +133,7 @@ def main():
     modes = ('adaptive', 'singles_only', 'dual_only', 'fixed_questionnaire')
     stats = {m:dict(asked_cases=0, bounds_requested=0, released=0, invalid_release=0,
                     false_reject=0, nonminimal_valid_release=0) for m in modes}
+    fixed = {order:stats['adaptive'].copy() for order in permutations(STATES)}
     tally, compared = Counter(), 0
     answers = random.Random(SEED+1)
     for i, spec in enumerate(cases(random.Random(SEED))):
@@ -147,10 +151,17 @@ def main():
             truth = dict(zip(spec['states'], corner))
             for mode in modes:
                 simulate(spec, mode, truth, corners[corner], stats[mode])
+            for order, counts in fixed.items():
+                simulate(spec, 'fixed_order', truth, corners[corner], counts, order)
     assert not any(stats['adaptive'][k] for k in ('invalid_release','false_reject','nonminimal_valid_release'))
+    totals = {'>'.join(order):counts['bounds_requested'] for order,counts in fixed.items()}
+    shared = {k:v for k,v in stats['adaptive'].items() if k != 'bounds_requested'}
+    assert all(all(counts[k] == v for k,v in shared.items()) for counts in fixed.values())
+    fixed_orders = dict(bounds_requested=totals, best=min(totals.values()),
+                        worst=max(totals.values()), per_order=shared)
     print(json.dumps(dict(scope='synthetic_rules_only', seed=SEED, audited=sum(tally.values()),
                           boundary_cases=48, mismatches=0, statuses=tally, compared=compared,
-                          policies=stats), separators=(',', ':')))
+                          policies=stats, fixed_orders=fixed_orders), separators=(',', ':')))
 
 
 if __name__ == '__main__':
