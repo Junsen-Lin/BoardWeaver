@@ -1,6 +1,8 @@
 """Exhaustive, single-domain I²C pull-up and address planning (Python 3.8+)."""
+from fractions import Fraction
+from functools import lru_cache
 from itertools import combinations, product
-from math import prod
+from math import frexp, ldexp, prod
 
 
 def _fields(obj, fields, where):
@@ -55,6 +57,23 @@ def _plans(boards):
         yield dict(ohms=ohms, addr=addr, cost=cost)
 
 
+@lru_cache(maxsize=4096)
+def _limits(resistors, vmax, tolerance, budget, rise):
+    # Exact limits for decimal input. This avoids false violations at equality.
+    p = prod(resistors)
+    r = Fraction(p, sum(p // n for n in resistors))
+    tol = Fraction(str(tolerance))
+    current = 1000 * Fraction(str(vmax)) / (r * (1 - tol))
+    ns_per_pf = Fraction('0.8473') * r * (1 + tol) / 1000
+    maximum = Fraction(str(rise)) / ns_per_pf
+    ceiling = float(maximum)
+    if Fraction(str(ceiling)) > maximum:
+        # Previous positive float (math.nextafter is unavailable in Python 3.8).
+        m, e = frexp(ceiling)
+        ceiling -= ldexp(1, e - 53 - int(m == .5))
+    return float(r), float(current), current > Fraction(str(budget)), float(ns_per_pf), ceiling
+
+
 def _check(spec, plan, state, cap):
     # Symmetric SDA/SCL resistors and common per-line capacitance bound.
     errors = []
@@ -64,12 +83,9 @@ def _check(spec, plan, state, cap):
     if not resistors:
         return dict(cap_pf=cap, req_ohms=None, current_ma=None, rise_ns=None,
                     max_cap_pf=None, margin=None, errors=errors+['no_pullup'])
-    r = 1 / sum(1 / x for x in sorted(resistors))
-    tol = spec['tolerance']
-    current = 1000 * spec['vmax'] / (r * (1 - tol))
-    ns_per_pf = 0.8473 * r * (1 + tol) / 1000
-    ceiling = spec['rise_ns'] / ns_per_pf
-    if current > spec['budget_ma']:
+    r, current, over, ns_per_pf, ceiling = _limits(
+        tuple(sorted(resistors)), spec['vmax'], spec['tolerance'], spec['budget_ma'], spec['rise_ns'])
+    if over:
         errors.append('current')
     if cap > ceiling:
         errors.append('rise')
@@ -144,7 +160,7 @@ def solve(spec):
             context = f"当其余装配上界为 {others} 时，" if others else ""
             text = (f"{s} 装配每线总电容的上界是多少？请提供数值和依据。"
                     f"{context}改动 {lower['cost']} 个位号的方案可承受的最大电容约为"
-                    f" {limit:g} pF，精确计算值见 threshold_pf。")
+                    f" {limit:g} pF，判定用的数值见 threshold_pf。")
             question = dict(state=s, threshold_pf=limit, threshold_plan=witness, text=text,
                             lower=dict(caps_pf=caps, plan=lower),
                             upper=dict(caps_pf=after, plan=higher))

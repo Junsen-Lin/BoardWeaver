@@ -94,6 +94,15 @@ class SolverTests(unittest.TestCase):
         self.assertEqual(r['baseline']['AB']['errors'], ['no_pullup'])
         json.dumps(r, allow_nan=False)
 
+    def test_exact_decimal_boundary(self):
+        spec = sample()
+        spec.update(vmax=3.3, tolerance=0, budget_ma=2.58, states={'AB':[100,100]})
+        for b,r in zip('AB', (4400,10000)):
+            spec['boards'][b].update(ohms=r, choices=[r])
+        self.assertEqual(solve(spec)['status'], 'PASS')
+        spec['budget_ma'] = 2.5799999999999996
+        self.assertEqual(solve(spec)['status'], 'UNSAT')
+
     def test_invalid_inputs(self):
         for key, val in [('budget_ma', 0), ('vmax', True), ('rise_ns', float('inf')),
                          ('tolerance', 1), ('states', {}), ('states', {'AB':[300, 0]}),
