@@ -1,0 +1,106 @@
+{
+  "sha256": {
+    "eprj3": "2ab484a894a1dac4538b162b01f8b2ab4423014b335560aa6647e732e66f945a",
+    "epcb2": "9d7a5050c12368f0ffeb8d9804a2b9a7639ad61edf076c3920823459d6899a2e",
+    "esch2": "e395a741565fdae4dac5d77f1fa23a2e272e98b973ce7b2d255569b4136a403f",
+    "ecfg": "a714c09a8e98584c3cde51dd0e4ca6ee9f8f32bac8d6d391309782dff30dc0d5"
+  },
+  "format": {
+    "epcb2": {
+      "error": 0,
+      "warning": 0,
+      "info": 32,
+      "byCode": {
+        "REF_UNVERIFIABLE": 32
+      }
+    },
+    "esch2": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "ecfg": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "combined": {
+      "error": 0,
+      "warning": 0,
+      "info": 2,
+      "byCode": {
+        "REF_UNVERIFIABLE": 2
+      }
+    }
+  },
+  "drc": {
+    "sch": [],
+    "pcb": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": []
+    }
+  },
+  "version": "4.1.117.3627a1cf",
+  "parts": {
+    "J1": {
+      "footprint": "HDR4",
+      "pins": {
+        "1": "3V3",
+        "3": "SDA",
+        "4": "SCL",
+        "2": "GND"
+      },
+      "value": "HDR4",
+      "name": "HDR4"
+    },
+    "R1": {
+      "footprint": "R0805",
+      "pins": {
+        "1": "3V3",
+        "2": "SDA"
+      },
+      "value": "2.2k",
+      "name": "R0805"
+    },
+    "R2": {
+      "footprint": "R0805",
+      "pins": {
+        "1": "3V3",
+        "2": "SCL"
+      },
+      "value": "2.2k",
+      "name": "R0805"
+    },
+    "J2": {
+      "footprint": "HDR4",
+      "pins": {
+        "1": "3V3",
+        "3": "SDA",
+        "4": "SCL",
+        "2": "GND"
+      },
+      "value": "HDR4",
+      "name": "HDR4"
+    },
+    "J3": {
+      "footprint": "HDR4",
+      "pins": {
+        "1": "3V3",
+        "3": "SDA",
+        "4": "SCL",
+        "2": "GND"
+      },
+      "value": "HDR4",
+      "name": "HDR4"
+    }
+  },
+  "session_closed": true
+}

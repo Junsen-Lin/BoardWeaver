@@ -1,0 +1,142 @@
+[
+  {
+    "ref": "J1",
+    "footprint": "HDR4",
+    "value": "HDR4",
+    "name": "HDR4",
+    "pins": [
+      [
+        "1",
+        null
+      ],
+      [
+        "3",
+        null
+      ],
+      [
+        "4",
+        null
+      ],
+      [
+        "2",
+        null
+      ]
+    ]
+  },
+  {
+    "ref": "R1",
+    "footprint": "R0805",
+    "value": "3.3k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        null
+      ],
+      [
+        "2",
+        null
+      ]
+    ]
+  },
+  {
+    "ref": "R2",
+    "footprint": "R0805",
+    "value": "3.3k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        null
+      ],
+      [
+        "2",
+        null
+      ]
+    ]
+  },
+  {
+    "ref": "U1",
+    "footprint": "SOT563",
+    "value": "TMP102AIDRLR",
+    "name": "SOT563",
+    "pins": [
+      [
+        "3",
+        null
+      ],
+      [
+        "4",
+        null
+      ],
+      [
+        "5",
+        null
+      ],
+      [
+        "6",
+        null
+      ],
+      [
+        "1",
+        null
+      ],
+      [
+        "2",
+        null
+      ]
+    ]
+  },
+  {
+    "ref": "JP1",
+    "footprint": "HDR3",
+    "value": "HDR3",
+    "name": "HDR3",
+    "pins": [
+      [
+        "3",
+        null
+      ],
+      [
+        "2",
+        null
+      ],
+      [
+        "1",
+        null
+      ]
+    ]
+  },
+  {
+    "ref": "C1",
+    "footprint": "C0805",
+    "value": "100nF",
+    "name": "C0805",
+    "pins": [
+      [
+        "1",
+        null
+      ],
+      [
+        "2",
+        null
+      ]
+    ]
+  },
+  {
+    "ref": "R3",
+    "footprint": "R0805",
+    "value": "10k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        null
+      ],
+      [
+        "2",
+        null
+      ]
+    ]
+  }
+]

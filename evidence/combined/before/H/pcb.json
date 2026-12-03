@@ -1,0 +1,106 @@
+[
+  {
+    "ref": "J1",
+    "footprint": "HDR4",
+    "value": "HDR4",
+    "name": "HDR4",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "GND"
+      ],
+      [
+        "3",
+        "SDA"
+      ],
+      [
+        "4",
+        "SCL"
+      ]
+    ]
+  },
+  {
+    "ref": "R1",
+    "footprint": "R0805",
+    "value": "2.2k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "SDA"
+      ]
+    ]
+  },
+  {
+    "ref": "R2",
+    "footprint": "R0805",
+    "value": "2.2k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "SCL"
+      ]
+    ]
+  },
+  {
+    "ref": "J2",
+    "footprint": "HDR4",
+    "value": "HDR4",
+    "name": "HDR4",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "GND"
+      ],
+      [
+        "3",
+        "SDA"
+      ],
+      [
+        "4",
+        "SCL"
+      ]
+    ]
+  },
+  {
+    "ref": "J3",
+    "footprint": "HDR4",
+    "value": "HDR4",
+    "name": "HDR4",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "GND"
+      ],
+      [
+        "3",
+        "SDA"
+      ],
+      [
+        "4",
+        "SCL"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,125 @@
+{
+  "sha256": {
+    "eprj3": "75a0892a0f4ed9f461a1583bbe576cbf6f1dde86e82f046974923d71d6e1d332",
+    "epcb2": "1d603de3464380d54f0865ceacf7a6974e6ab2e2d551262e2780bac1901203d9",
+    "esch2": "524c3b21e8735aa66b86594765e225949c5e98da107b18afc5788e2ac91a59a1",
+    "ecfg": "7fe67136581e494400c7971097f8e6b5d6cebb1913c5045fb7a5c956c7b24ace"
+  },
+  "format": {
+    "epcb2": {
+      "error": 0,
+      "warning": 0,
+      "info": 43,
+      "byCode": {
+        "REF_UNVERIFIABLE": 43
+      }
+    },
+    "esch2": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "ecfg": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "combined": {
+      "error": 0,
+      "warning": 0,
+      "info": 2,
+      "byCode": {
+        "REF_UNVERIFIABLE": 2
+      }
+    }
+  },
+  "drc": {
+    "sch": [],
+    "pcb": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": []
+    }
+  },
+  "version": "4.1.117.3627a1cf",
+  "parts": {
+    "J1": {
+      "footprint": "HDR4",
+      "pins": {
+        "1": "3V3",
+        "3": "SDA_B",
+        "4": "SCL_B",
+        "2": "GND"
+      },
+      "value": "HDR4",
+      "name": "HDR4"
+    },
+    "R1": {
+      "footprint": "R0805",
+      "pins": {
+        "1": "3V3",
+        "2": "SDA_B"
+      },
+      "value": "3.3k",
+      "name": "R0805"
+    },
+    "R2": {
+      "footprint": "R0805",
+      "pins": {
+        "1": "3V3",
+        "2": "SCL_B"
+      },
+      "value": "3.3k",
+      "name": "R0805"
+    },
+    "U1": {
+      "footprint": "SOT563",
+      "pins": {
+        "5": "3V3",
+        "6": "SDA_B",
+        "1": "SCL_B",
+        "2": "GND",
+        "3": "ALERT",
+        "4": "ADD0"
+      },
+      "value": "TMP102AIDRLR",
+      "name": "SOT563"
+    },
+    "JP1": {
+      "footprint": "HDR3",
+      "pins": {
+        "3": "3V3",
+        "1": "GND",
+        "2": "ADD0"
+      },
+      "value": "HDR3",
+      "name": "HDR3"
+    },
+    "C1": {
+      "footprint": "C0805",
+      "pins": {
+        "1": "3V3",
+        "2": "GND"
+      },
+      "value": "100nF",
+      "name": "C0805"
+    },
+    "R3": {
+      "footprint": "R0805",
+      "pins": {
+        "1": "3V3",
+        "2": "ALERT"
+      },
+      "value": "10k",
+      "name": "R0805"
+    }
+  },
+  "session_closed": true
+}

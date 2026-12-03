@@ -1,0 +1,291 @@
+{
+  "request": "主板不动。两块测温板既要能分开用，也要能一起用。两边的上拉都能换，调地址只允许动 B 的跳帽。",
+  "source": "新建教学算例，3.3 V ±5%，400 kHz，每线电容为假设上界，外接主控及线缆无额外上拉。TMP102 SBOS397I 表 4-1、6-4。",
+  "mode": "live",
+  "trace": {
+    "H": {
+      "nets": {
+        "V+": "3V3",
+        "GND": "GND",
+        "SDA": "SDA",
+        "SCL": "SCL"
+      },
+      "pullups": {
+        "SDA": "R1",
+        "SCL": "R2"
+      },
+      "ohms": 2200
+    },
+    "A": {
+      "nets": {
+        "V+": "3V3",
+        "GND": "GND",
+        "SDA": "SDA_A",
+        "SCL": "SCL_A"
+      },
+      "paths": {
+        "V+": "H.J1.1 (3V3) → A.J1.1 (3V3) → A.U1.5",
+        "GND": "H.J1.2 (GND) → A.J1.2 (GND) → A.U1.2",
+        "SDA": "H.J1.3 (SDA) → A.J1.3 (SDA_A) → A.U1.6",
+        "SCL": "H.J1.4 (SCL) → A.J1.4 (SCL_A) → A.U1.1"
+      },
+      "strap": "12",
+      "addr": 72,
+      "pullups": {
+        "SDA": "R1",
+        "SCL": "R2"
+      },
+      "ohms": 3300
+    },
+    "B": {
+      "nets": {
+        "V+": "3V3",
+        "GND": "GND",
+        "SDA": "SDA_B",
+        "SCL": "SCL_B"
+      },
+      "paths": {
+        "V+": "H.J2.1 (3V3) → B.J1.1 (3V3) → B.U1.5",
+        "GND": "H.J2.2 (GND) → B.J1.2 (GND) → B.U1.2",
+        "SDA": "H.J2.3 (SDA) → B.J1.3 (SDA_B) → B.U1.6",
+        "SCL": "H.J2.4 (SCL) → B.J1.4 (SCL_B) → B.U1.1"
+      },
+      "strap": "12",
+      "addr": 72,
+      "pullups": {
+        "SDA": "R1",
+        "SCL": "R2"
+      },
+      "ohms": 3300
+    }
+  },
+  "spec": {
+    "vmax": 3.465,
+    "tolerance": 0.01,
+    "budget_ma": 3,
+    "rise_ns": 300,
+    "states": {
+      "A": [
+        200,
+        200
+      ],
+      "B": [
+        200,
+        200
+      ],
+      "AB": [
+        260,
+        260
+      ]
+    },
+    "boards": {
+      "H": {
+        "ohms": 2200,
+        "choices": [
+          2200
+        ]
+      },
+      "A": {
+        "ohms": 3300,
+        "choices": [
+          0,
+          2200,
+          3300,
+          4700,
+          5600,
+          6800,
+          10000
+        ],
+        "addr": 72,
+        "addresses": [
+          72
+        ]
+      },
+      "B": {
+        "ohms": 3300,
+        "choices": [
+          0,
+          2200,
+          3300,
+          4700,
+          5600,
+          6800,
+          10000
+        ],
+        "addr": 72,
+        "addresses": [
+          72,
+          73
+        ]
+      }
+    }
+  },
+  "result": {
+    "candidate_count": 98,
+    "feasible_count": 8,
+    "baseline": {
+      "A": {
+        "cap_pf": 200,
+        "req_ohms": 1320.0,
+        "current_ma": 2.6515151515151514,
+        "rise_ns": 225.92407200000002,
+        "max_cap_pf": 265.5759497819249,
+        "margin": 0.11616161616161624,
+        "errors": []
+      },
+      "B": {
+        "cap_pf": 200,
+        "req_ohms": 1320.0,
+        "current_ma": 2.6515151515151514,
+        "rise_ns": 225.92407200000002,
+        "max_cap_pf": 265.5759497819249,
+        "margin": 0.11616161616161624,
+        "errors": []
+      },
+      "AB": {
+        "cap_pf": 260,
+        "req_ohms": 942.8571428571429,
+        "current_ma": 3.712121212121212,
+        "rise_ns": 209.78663828571428,
+        "max_cap_pf": 371.8063296946949,
+        "margin": -0.23737373737373724,
+        "errors": [
+          "address",
+          "current"
+        ]
+      }
+    },
+    "plan": {
+      "ohms": {
+        "H": 2200,
+        "A": 5600,
+        "B": 5600
+      },
+      "addr": {
+        "A": 72,
+        "B": 73
+      },
+      "cost": 5
+    },
+    "verified": {
+      "A": {
+        "cap_pf": 200,
+        "req_ohms": 1579.4871794871794,
+        "current_ma": 2.215909090909091,
+        "rise_ns": 270.3364964102564,
+        "max_cap_pf": 221.9456151748944,
+        "margin": 0.09887834529914519,
+        "errors": []
+      },
+      "B": {
+        "cap_pf": 200,
+        "req_ohms": 1579.4871794871794,
+        "current_ma": 2.215909090909091,
+        "rise_ns": 270.3364964102564,
+        "max_cap_pf": 221.9456151748944,
+        "margin": 0.09887834529914519,
+        "errors": []
+      },
+      "AB": {
+        "cap_pf": 260,
+        "req_ohms": 1232.0,
+        "current_ma": 2.840909090909091,
+        "rise_ns": 274.12120735999997,
+        "max_cap_pf": 284.54566048063384,
+        "margin": 0.053030303030303094,
+        "errors": []
+      }
+    },
+    "question": null,
+    "conflict_states": [],
+    "status": "REPAIR"
+  },
+  "revision": {
+    "changes": [
+      "A.R1  3300 → 5600",
+      "A.R2  3300 → 5600",
+      "B.R1  3300 → 5600",
+      "B.R2  3300 → 5600",
+      "B.JP1  12 → 23  (0x49)"
+    ],
+    "verification": {
+      "candidate_count": 1,
+      "feasible_count": 1,
+      "baseline": {
+        "A": {
+          "cap_pf": 200,
+          "req_ohms": 1579.4871794871794,
+          "current_ma": 2.215909090909091,
+          "rise_ns": 270.3364964102564,
+          "max_cap_pf": 221.9456151748944,
+          "margin": 0.09887834529914519,
+          "errors": []
+        },
+        "B": {
+          "cap_pf": 200,
+          "req_ohms": 1579.4871794871794,
+          "current_ma": 2.215909090909091,
+          "rise_ns": 270.3364964102564,
+          "max_cap_pf": 221.9456151748944,
+          "margin": 0.09887834529914519,
+          "errors": []
+        },
+        "AB": {
+          "cap_pf": 260,
+          "req_ohms": 1232.0,
+          "current_ma": 2.840909090909091,
+          "rise_ns": 274.12120735999997,
+          "max_cap_pf": 284.54566048063384,
+          "margin": 0.053030303030303094,
+          "errors": []
+        }
+      },
+      "plan": {
+        "ohms": {
+          "H": 2200,
+          "A": 5600,
+          "B": 5600
+        },
+        "addr": {
+          "A": 72,
+          "B": 73
+        },
+        "cost": 0
+      },
+      "verified": {
+        "A": {
+          "cap_pf": 200,
+          "req_ohms": 1579.4871794871794,
+          "current_ma": 2.215909090909091,
+          "rise_ns": 270.3364964102564,
+          "max_cap_pf": 221.9456151748944,
+          "margin": 0.09887834529914519,
+          "errors": []
+        },
+        "B": {
+          "cap_pf": 200,
+          "req_ohms": 1579.4871794871794,
+          "current_ma": 2.215909090909091,
+          "rise_ns": 270.3364964102564,
+          "max_cap_pf": 221.9456151748944,
+          "margin": 0.09887834529914519,
+          "errors": []
+        },
+        "AB": {
+          "cap_pf": 260,
+          "req_ohms": 1232.0,
+          "current_ma": 2.840909090909091,
+          "rise_ns": 274.12120735999997,
+          "max_cap_pf": 284.54566048063384,
+          "margin": 0.053030303030303094,
+          "errors": []
+        }
+      },
+      "question": null,
+      "conflict_states": [],
+      "status": "PASS"
+    }
+  },
+  "version": "4.1.117.3627a1cf",
+  "approval": "0a256280251c4ae35e1d9332139683748fb94389c8380b5c649b2f9627bc0554"
+}
