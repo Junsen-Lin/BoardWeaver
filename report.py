@@ -123,6 +123,15 @@ def render(data):
             html.append(f"若只降低 {group(change['state'])} 每线电容，以下方案的可行上限约为 "
                         f"{change['threshold_pf']:.3f} pF。请核实新条件后重新求解。"
                         f"<p>{changes(trace,change['threshold_plan'])}</p>")
+        alt = r.get('hypothetical')
+        if alt and alt.get('status') == 'LIMIT':
+            html.append(f"<p>放宽修改权限后有 {esc(alt['candidate_count'])} 种候选，超过搜索上限。"
+                        "尚不能判断放宽后是否有解。</p>")
+        elif alt:
+            labels = '、'.join(k.replace('.pullups',' 板成对上拉') for k in alt['unlock'])
+            html.append(f'<b class="bad">权限变更假设　未获授权，不执行</b>'
+                        f'<p>保留原电容上界及库存，至少要放开 {len(alt["unlock"])} 项限制。'
+                        f'例如允许改动 {esc(labels)}，可得到以下方案。</p>{changes(trace,alt["plan"])}')
         html.append('</div>')
     elif status == 'REPAIR':
         findings = '<br>'.join(group(s)+'　'+verdict(row) for s,row in r['baseline'].items())

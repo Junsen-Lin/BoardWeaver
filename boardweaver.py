@@ -11,6 +11,7 @@ import eda
 from eda import require
 import model
 import report
+from relaxation import explain
 from solver import solve
 from topology import STRAPS, trace, specification
 
@@ -48,6 +49,8 @@ def diagnose(case, record, reports, replay):
     mapped = trace(reports,facts)
     spec = specification(mapped,task,facts)
     result = solve(spec)
+    if result['status']=='UNSAT':
+        result['hypothetical'] = explain(spec, facts['stock'])
     # A reviewed plan cannot be applied to different files, assembly facts or user constraints.
     signature = [case,task,{b:r['sha256'] for b,r in reports.items()},result['plan']]
     digest = hashlib.sha256(json.dumps(signature,sort_keys=True,allow_nan=False).encode()).hexdigest()
