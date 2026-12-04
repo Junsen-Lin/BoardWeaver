@@ -71,8 +71,9 @@ def table(head, rows):
     return f'<div class="scroll"><table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
-def verdict(row):
-    faults = '、'.join(ERRORS[e] for e in row['errors'])
+def verdict(row, target=0):
+    labels = dict(ERRORS,current='电流裕量不足',rise='上升时间裕量不足') if target else ERRORS
+    faults = '、'.join(labels[e] for e in row['errors'])
     return f'<b class="bad">{faults}</b>' if faults else '<b class="good">满足约束</b>'
 
 
@@ -81,6 +82,17 @@ def render(data):
     status, plan = r['status'], r['plan']
     live = data['mode'] == 'live'
     mode = '本次调用 EDA' if live else '离线回放'
+    if status in ('ASK_WIRE','BLOCKED'):
+        title = '待核实线束' if status=='ASK_WIRE' else '停止改版'
+        return (f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+                f'<meta name="viewport" content="width=device-width, initial-scale=1">'
+                f'<title>{title} | BoardWeaver</title><style>{CSS}</style></head><body><main>'
+                f'<header><b>BoardWeaver　线束核查</b><small>{mode}　{esc(data["version"])}</small></header>'
+                f'<h1>{title}</h1><p>{esc(data["request"])}</p>'
+                f'<div class="box"><b>{esc(data["wiring"]["text"])}</b></div>'
+                f'<p>尚未进行电气求解，无可执行的改版。</p>'
+                f'<footer>参数依据　{esc(data["source"])}</footer></main></body></html>')
+    target = spec.get('min_margin',0)
     checked = rev and rev['verification']['status'] == 'PASS'
     flag, tone, title = {
         'PASS': ('原装配通过', '', '无需改动'),
@@ -103,6 +115,12 @@ def render(data):
 <span>{resistor(trace['H']['ohms'])}</span></div><div class="link {'two' if len(active)==2 else ''}"></div>
 <div class="branches">{chips}</div></div><small>原设计每线上拉与地址　/　接口示意</small></div></div>"""]
 
+    if data.get('wiring'):
+        html.append(f'<p>{esc(data["wiring"]["text"])} 完整路径见下方逐脚线序。</p>')
+    if target:
+        html.append(f'<p><b>最低相对裕量 {target*100:g}%</b>　每种装配的电流、上升时间都须满足。'
+                    f'对应上限约为 {spec["budget_ma"]*(1-target):g} mA、'
+                    f'{spec["rise_ns"]*(1-target):g} ns。</p>')
     if status == 'ASK':
         q = r['question']
         html.append(f'<div class="box"><b>待核实条件</b><p>{esc(q["text"])}</p><div class="split">')
@@ -118,6 +136,21 @@ def render(data):
     elif status == 'UNSAT':
         core = '、'.join(group(s) for s in r['conflict_states'])
         html.append(f'<div class="box"><b>最小冲突组合　{core}</b><p>仅保留这些装配，即使取电容区间下端也无解。</p>')
+        proof = r.get('constraints')
+        if proof:
+            html.append(f'<b>按各装配电容上界反推</b><p>{esc(proof["text"])}</p>')
+            if proof['address_blocked']:
+                html.append('<p>当前跳帽权限下，双接地址冲突也无法消除。</p>')
+            rows = [[group(s),f'{w["min_ohms"]:.3f}',f'{w["max_ohms"]:.3f}',
+                     '无交集' if w['empty'] else '有交集',f'{w["margin_upper"]:.2%}']
+                    for s,w in proof['windows'].items()]
+            html.append(table(['装配','电流要求 ≥ Ω','上升时间要求 ≤ Ω','等效阻值范围','单装配裕量上限'],rows))
+            html.append('<p>表中为近似值。单装配上限允许任意等效阻值，未考虑库存、主板及其他装配。</p>')
+            if proof['best_stock_margin'] is not None:
+                html.append(f'<p>按当前库存和权限，排除缺少上拉和地址冲突后，'
+                            f'全部装配的最差裕量最高为 {proof["best_stock_margin"]:.2%}。</p>')
+            if proof['continuous_ohms']:
+                html.append('<p>连续阻值仅用于判断约束。精确分数保存在 decision.json 中，不能直接用于采购或改版。</p>')
         change = r.get('cap_change')
         if change:
             html.append(f"若只降低 {group(change['state'])} 每线电容，以下方案的可行上限约为 "
@@ -134,7 +167,7 @@ def render(data):
                         f'例如允许改动 {esc(labels)}，可得到以下方案。</p>{changes(trace,alt["plan"])}')
         html.append('</div>')
     elif status == 'REPAIR':
-        findings = '<br>'.join(group(s)+'　'+verdict(row) for s,row in r['baseline'].items())
+        findings = '<br>'.join(group(s)+'　'+verdict(row,target) for s,row in r['baseline'].items())
         html.append(f'<div class="box split"><div><b>原设计在电容上界下的表现</b><br>{findings}</div>'
                     f'<div><b>{"复验方案" if checked else "建议方案"}</b><br>{changes(trace,plan)}</div></div>')
         if rev:
@@ -150,7 +183,7 @@ def render(data):
         cells = [group(s),esc(row['cap_pf'])]
         for field in ('req_ohms','current_ma','rise_ns'):
             cells.append(' → '.join('—' if x[field] is None else f'{x[field]:.2f}' for x in records))
-        rows.append(cells+[' → '.join(map(verdict,records))])
+        rows.append(cells+[' → '.join(verdict(x,target) for x in records)])
     html.append(table(['装配','电容 pF','并联阻值 Ω','电流 mA','上升时间 ns','结果'], rows))
     if plan and (not rev or checked):
         slack = min(v['margin'] for v in (after or r['baseline']).values())

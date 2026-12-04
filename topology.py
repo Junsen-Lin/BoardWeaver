@@ -1,6 +1,7 @@
 """Verify a direct header bus against the TMP102 pinout, without relying on net names."""
 import re
 from decimal import Decimal
+from math import factorial, prod
 
 from eda import require
 
@@ -17,9 +18,11 @@ def ohms(value):
     return int(r)
 
 
-def trace(reports, facts):
-    require(set(facts)==set('vmax tolerance budget_ma rise_ns stock cap_pf wires straps dnp source'.split()),
+def _trace(reports, facts, partial):
+    require(set(facts)-{'bijective','min_margin'}==
+            set('vmax tolerance budget_ma rise_ns stock cap_pf wires straps dnp source'.split()),
             '电气约束或来源字段不完整')
+    require(facts.get('bijective', True) is True, '无法确认线束一一对应且无开路、短路')
     require(isinstance(facts['source'],str) and facts['source'].strip(), '请提供外部参数依据')
     require(1.4 <= facts['vmax'] <= 3.6 and 0 < facts['budget_ma'] <= 3
             and 0 < facts['rise_ns'] <= 300, '超出首版 TMP102 Fast-mode 模型边界')
@@ -53,14 +56,19 @@ def trace(reports, facts):
             require(pins('JP1','HDR3',3)==[gnd,add,vcc], b+' 跳帽与 ADD0 网络不符')
             require(set(pins('C1','C0805',2))=={vcc,gnd}, b+' C1 并非电源去耦')
             jack = pins('J1','HDR4',4)
+            require(set(jack)==set(nets.values()), b+' 插座须分别直连四个总线网络')
             wire = facts['wires'][b]
-            require(isinstance(wire,list) and all(type(i) is int for i in wire)
-                    and sorted(wire)==[1,2,3,4], b+' 线束须显式指定一对一映射')
+            require(isinstance(wire,list) and len(wire)==4, b+' 线束须有四个针位')
+            known = [i for i in wire if i is not None]
+            require((partial or len(known)==4) and all(type(i) is int and 1<=i<=4 for i in known)
+                    and len(set(known))==len(known), b+' 线束须为一对一映射')
             route = {}
             header = 'J1' if b=='A' else 'J2'
             for k,hnet in result['H']['nets'].items():
                 start = ports[b].index(hnet)
                 dest = wire[start]
+                if dest is None:
+                    continue
                 path = f'H.{header}.{start+1} ({hnet}) → {b}.J1.{dest} ({jack[dest-1]})'
                 require(jack[dest-1]==nets[k], f'线序冲突 / {k} / {path} / 预期 {nets[k]}')
                 target = parts['U1']['pins']
@@ -85,8 +93,45 @@ def trace(reports, facts):
     return result
 
 
+def trace(reports, facts):
+    return _trace(reports, facts, partial=False)
+
+
+def inspect_wires(reports, facts):
+    """Use a confirmed bijection only. Never fill a gap from the desired net."""
+    wires = facts['wires']
+    require(isinstance(wires,dict) and set(wires)==set('AB'), '缺少线束')
+    if facts.get('bijective', True) is True and all(
+            isinstance(w,list) and None not in w for w in wires.values()):
+        return None  # The caller must still trace the full mapping.
+    if facts.get('bijective') is not True:
+        return dict(status='BLOCKED', text='请先核实两条线束均一一对应、无开路或短路，并记录依据。')
+    try:
+        _trace(reports, facts, partial=True)
+    except ValueError as exc:
+        return dict(status='BLOCKED', text=str(exc))
+
+    missing = {b: sorted(set(range(1,5))-set(wires[b])) for b in 'AB'}
+    count = prod(factorial(len(pins)) for pins in missing.values())
+    if count==1:
+        resolved = {b: [missing[b][0] if i is None else i for i in wires[b]] for b in 'AB'}
+        return dict(status='CONFIRMED', wires=resolved, candidate_count=count,
+                    text='根据已确认的一一对应关系，用各线束唯一剩余的针号补齐映射。')
+
+    # With k unused pins each answer leaves count/k possible permutations.
+    # Query the largest k to minimize the largest remaining group.
+    b = max('AB', key=lambda b: len(missing[b]))
+    pin = wires[b].index(None)+1
+    header = 'J1' if b=='A' else 'J2'
+    return dict(status='ASK_WIRE', board=b, pin=pin, options=missing[b], candidate_count=count,
+                text=f'仍有 {count} 种接法。请断电并拆下线束，核实 H.{header}.{pin} '
+                     f'对应 {b}.J1 的哪一针，并记录依据。若开路或连通多针，请停止。')
+
+
 def specification(mapped, task, facts):
     spec = {k:facts[k] for k in ('vmax','tolerance','budget_ma','rise_ns')}
+    if 'min_margin' in facts:
+        spec['min_margin'] = facts['min_margin']
     spec['states'] = {s:facts['cap_pf'][s] for s in task['states']}
     spec['boards'] = {}
     for b, m in mapped.items():

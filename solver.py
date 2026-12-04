@@ -24,7 +24,11 @@ def _domain(board, value, options, low, high):
 
 
 def _validate(spec):
-    _fields(spec, 'boards states vmax tolerance budget_ma rise_ns', 'spec')
+    optional = ' min_margin' if isinstance(spec, dict) and 'min_margin' in spec else ''
+    _fields(spec, 'boards states vmax tolerance budget_ma rise_ns'+optional, 'spec')
+    target = spec.get('min_margin', 0)
+    if type(target) not in (int, float) or not 0 <= target < 1:
+        raise ValueError("最低裕量 min_margin 须在 [0,1) 内，例如 0.05 表示 5%")
     for key in ('vmax', 'budget_ma', 'rise_ns'):
         if not _positive(spec[key]):
             raise ValueError(f"{key} 须为有效正数")
@@ -58,20 +62,23 @@ def _plans(boards):
 
 
 @lru_cache(maxsize=4096)
-def _limits(resistors, vmax, tolerance, budget, rise):
+def _limits(resistors, vmax, tolerance, budget, rise, target):
     # Exact limits for decimal input. This avoids false violations at equality.
     p = prod(resistors)
     r = Fraction(p, sum(p // n for n in resistors))
     tol = Fraction(str(tolerance))
     current = 1000 * Fraction(str(vmax)) / (r * (1 - tol))
     ns_per_pf = Fraction('0.8473') * r * (1 + tol) / 1000
-    maximum = Fraction(str(rise)) / ns_per_pf
+    allowed = 1 - Fraction(str(target))
+    current_load = current / Fraction(str(budget))
+    base_cap = Fraction(str(rise)) / ns_per_pf
+    maximum = allowed * base_cap
     ceiling = float(maximum)
     if Fraction(str(ceiling)) > maximum:
         # Previous positive float (math.nextafter is unavailable in Python 3.8).
         m, e = frexp(ceiling)
         ceiling -= ldexp(1, e - 53 - int(m == .5))
-    return float(r), float(current), current > Fraction(str(budget)), float(ns_per_pf), ceiling
+    return float(r), float(current), current_load > allowed, float(ns_per_pf), ceiling, current_load, base_cap
 
 
 def _check(spec, plan, state, cap):
@@ -83,15 +90,18 @@ def _check(spec, plan, state, cap):
     if not resistors:
         return dict(cap_pf=cap, req_ohms=None, current_ma=None, rise_ns=None,
                     max_cap_pf=None, margin=None, errors=errors+['no_pullup'])
-    r, current, over, ns_per_pf, ceiling = _limits(
-        tuple(sorted(resistors)), spec['vmax'], spec['tolerance'], spec['budget_ma'], spec['rise_ns'])
+    target = spec.get('min_margin', 0)
+    r, current, over, ns_per_pf, ceiling, current_load, base_cap = _limits(
+        tuple(sorted(resistors)), spec['vmax'], spec['tolerance'], spec['budget_ma'], spec['rise_ns'], target)
     if over:
         errors.append('current')
     if cap > ceiling:
         errors.append('rise')
+    # Report slack against the original limits. Keep legacy rounding for saved evidence.
+    margin = (float(1-max(current_load, Fraction(str(cap))/base_cap)) if target
+              else 1-max(current/spec['budget_ma'], cap/ceiling))
     return dict(cap_pf=cap, req_ohms=r, current_ma=current, rise_ns=ns_per_pf*cap,
-                max_cap_pf=ceiling, margin=1-max(current/spec['budget_ma'], cap/ceiling),
-                errors=errors)
+                max_cap_pf=ceiling, margin=margin, errors=errors)
 
 
 def solve(spec):

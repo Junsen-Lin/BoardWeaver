@@ -11,9 +11,9 @@ import eda
 from eda import require
 import model
 import report
-from relaxation import explain
+from relaxation import explain, constraints
 from solver import solve
-from topology import STRAPS, trace, specification
+from topology import STRAPS, trace, specification, inspect_wires
 
 
 def load(path):
@@ -46,21 +46,35 @@ def diagnose(case, record, reports, replay):
     task = model.validate(case['request'],json.loads(record['raw']))
     require(task==model.canonical(case['approved']), '模型提取与用户确认的权限或装配要求不符')
     facts = case['facts']
+    data = dict(request=case['request'],source=facts['source'],mode='replay' if replay else 'live',
+                revision=None,version=reports['H']['version'],approval=None)
+    wiring = inspect_wires(reports,facts)
+    if wiring:
+        data['wiring'] = wiring
+        if wiring['status']!='CONFIRMED':
+            result = dict(status=wiring['status'], plan=None,
+                          question=wiring if wiring['status']=='ASK_WIRE' else None)
+            return dict(data,trace=None,spec=None,result=result)
+        facts = dict(facts,wires=wiring['wires'])
     mapped = trace(reports,facts)
     spec = specification(mapped,task,facts)
     result = solve(spec)
     if result['status']=='UNSAT':
         result['hypothetical'] = explain(spec, facts['stock'])
+        result['constraints'] = constraints(spec, task, result['hypothetical'])
     # A reviewed plan cannot be applied to different files, assembly facts or user constraints.
     signature = [case,task,{b:r['sha256'] for b,r in reports.items()},result['plan']]
     digest = hashlib.sha256(json.dumps(signature,sort_keys=True,allow_nan=False).encode()).hexdigest()
-    return dict(request=case['request'],source=facts['source'],mode='replay' if replay else 'live',
-                trace=mapped,spec=spec,result=result,revision=None,version=reports['H']['version'],
+    return dict(data,trace=mapped,spec=spec,result=result,
                 approval=digest if result['status']=='REPAIR' else None)
 
 
 def revise(boards, staged, data, case, before):
+    require(data['result']['status']=='REPAIR' and data['approval'], '无可执行的改版')
     facts = deepcopy(case['facts'])
+    if data.get('wiring'):
+        require(data['wiring']['status']=='CONFIRMED', '线序未确认')
+        facts['wires'] = deepcopy(data['wiring']['wires'])
     plan = data['result']['plan']
     changes = []
     expected = {b:deepcopy(r['parts']) for b,r in before.items()}
@@ -100,6 +114,7 @@ def revise(boards, staged, data, case, before):
             require(after[b]['sha256']==before[b]['sha256'], b+' 冻结文件被修改')
         require(hashes(boards/b)==before[b]['sha256'], b+' 源工程发生变化')
     restored = load(staged/'assembly.json')
+    require(restored==facts, '装配条件或目标与批准的方案不符')
     mapped = trace(after,restored)
     frozen = dict(states=case['approved']['states'],resistors=[],jumpers=[])
     verification = solve(specification(mapped,frozen,restored))
@@ -136,7 +151,12 @@ def main():
         (stage/'report.html').write_bytes(report.render(data).encode())
         stage.rename(out)
     status=data['result']['status']
-    print(status,data['result']['question']['text'] if status=='ASK' else data['result']['plan'])
+    if status in ('ASK_WIRE','BLOCKED'):
+        print(status,data['wiring']['text'])
+    elif status=='UNSAT':
+        print(status,data['result']['constraints']['text'])
+    else:
+        print(status,data['result']['question']['text'] if status=='ASK' else data['result']['plan'])
     if a.approve:
         print('复验 PASS')
     elif data['approval']:

@@ -1,7 +1,8 @@
 from copy import deepcopy
+from fractions import Fraction
 import unittest
 
-from relaxation import explain
+from relaxation import explain, constraints
 from solver import solve
 
 
@@ -55,3 +56,39 @@ class RelaxationTests(unittest.TestCase):
         spec = locked()
         spec['states'].pop('AB')
         self.assertIsNone(explain(spec,[5600]))
+
+    def test_causes_and_fractional_witnesses(self):
+        def check(cause, editable, stock, caps, same_address=False):
+            spec = dict(locked(),min_margin=.05,states={s:[c,c] for s,c in caps.items()})
+            if not same_address:
+                spec['boards']['B'].update(addr=73,addresses=[73])
+            for b in editable:
+                spec['boards'][b]['choices'] = sorted({3300,*stock})
+            self.assertEqual(solve(spec)['status'],'UNSAT')
+            proof = constraints(spec,{'resistors':editable},explain(spec,stock))
+            self.assertEqual(proof['cause'],cause)
+            witness = proof['continuous_ohms']
+            if witness:
+                if proof['continuous_within_permissions']:
+                    for b in set('AB')-set(editable):
+                        self.assertEqual(Fraction(witness[b]),3300)
+                for s,c in caps.items():
+                    g = Fraction(1,2200) + sum(1/Fraction(witness[b]) for b in s if witness[b]!='DNP')
+                    self.assertLessEqual(3500*g,Fraction('2.85'))
+                    self.assertLessEqual(Fraction('.8473')*Fraction('1.01')*c/(1000*g),285)
+            return proof
+
+        caps = dict(A=200,B=200,AB=260)
+        check('PERMISSION','AB',[5600],caps,True)
+        check('STOCK','AB',[],caps)
+        check('BOTH','AB',[],caps,True)
+        check('EITHER','B',[5600],dict(AB=260))
+        check('LIMIT','',list(range(80)),caps)
+        # Feasible windows individually, incompatible shared daughter resistors.
+        p = check('ASSEMBLY','AB',[5600],dict(A=250,B=250,AB=260))
+        self.assertFalse(any(w['empty'] for w in p['windows'].values()))
+        p = check('ELECTRICAL','AB',[4700,5600],dict(caps,AB=290))
+        w = p['windows']['AB']
+        self.assertGreater(w['min_ohms'],w['max_ohms'])
+        self.assertAlmostEqual(w['margin_upper'],.0175938863)
+        self.assertAlmostEqual(p['best_stock_margin'],.013136686)
