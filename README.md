@@ -6,6 +6,26 @@ BoardWeaver 用嘉立创 EDA CLI 从主板 H 和子板 A、B 读取原理图与 
 
 #嘉立创EDA AI生态热身赛
 
+## 如果要求至少留出 5% 裕量
+
+在 `facts.min_margin` 填入人工确认的目标，例如 `0.05`。每种装配的每线电流和上升时间都必须达标。缺省为零，仍按原限值判断。
+
+- **290 pF，无解。** 电流要求等效阻值至少约 1,228 Ω，上升时间却要求至多约 1,148 Ω。现有库存最多留出 1.31% 裕量。要达到 5%，仅降低双接电容时，每线上界需降到约 270.318 pF。这个临界值不能代替工程预算或实测依据。
+- **260 pF，线序未定。** A 线束只确认了电源和地。在两条线束均已确认无开短路且一一对应的前提下，核实一根信号线便可推断另一根。核对后改动 5 个位号，嘉立创 EDA 4.1.123 副本复验的最差裕量为 5.30%。
+
+以下命令离线复现追问、确认和求解。W-1 是虚构的教学记录，确认值仅用于样例。
+
+```sh
+python -X utf8 boardweaver.py examples/targets/margin.json evidence/model/unknown.json runs/margin --replay evidence/combined/before
+python -X utf8 boardweaver.py examples/targets/wires.json evidence/model/combined.json runs/pins --replay evidence/combined/before
+python -X utf8 clarify.py runs/pins examples/targets/wire.txt runs/pin-reply --record evidence/targets/wire.json --confirm-wire "A 3 3"
+python -X utf8 boardweaver.py runs/pin-reply/case.json evidence/model/combined.json runs/pin-plan --replay evidence/combined/before
+```
+
+线束未知脚用 `null`。只有经核查并在 `source` 记录依据后，才可将 `facts.bijective` 设为 `true`。遇到 `ASK_WIRE`，按 [核查记录格式](examples/targets/wire.txt) 提供一条实际连接，由人确认子板名、主板脚号、子板脚号。出现 `BLOCKED` 或线序冲突立即停止。连续阻值、解锁权限和降低负载的建议均无改版权限。
+
+[模型正反例与新版编辑器读回记录](evidence/targets) · [验证方法和对照结果](ACCEPTANCE.md)
+
 ## 先看两次实际改版
 
 主板接外部 3.3 V 主控，子板各有一颗 TMP102。三块板分开做设计规则检查均通过。要求单接 A、单接 B、双接均可用时，出现以下结果。
@@ -36,7 +56,7 @@ python -X utf8 clarify.py runs/ask examples/answer.txt runs/reply --record evide
 python -X utf8 boardweaver.py runs/reply/case.json evidence/model/unknown.json runs/answer --replay evidence/combined/before
 ```
 
-首条命令重算 7 个案例并核对两套副本。最后三条展示 ASK → REPAIR。回放只读已存网表，不能授权写入。输出目录中 `decision.json` 保存机器可读的证据。
+首条命令重算原有 7 个案例、上述两项目标裕量示例并核对改版副本。最后三条展示 ASK → REPAIR。回放只读已存网表，不能授权写入。输出目录中 `decision.json` 保存机器可读的证据。
 
 ## 和 Agent 对话
 

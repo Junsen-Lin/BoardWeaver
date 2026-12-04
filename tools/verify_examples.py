@@ -85,6 +85,46 @@ def inputs(name):
     return bw.load(EX/'cases'/(name+'.json')), bw.load(EV/'model'/(key+'.json'))
 
 
+def targets():
+    saved = bw.load(EV/'targets/native.json')
+    for stage in ('before','after'):
+        for b in 'HAB':
+            old = bw.load(EV/'combined'/stage/b/'report.json')
+            new = saved[stage][b]
+            require(new['version']==saved['decision']['version'] and new['session_closed'] is True
+                    and all(old[k]==new[k] for k in ('sha256','parts','drc'))
+                    and all(v['error']==v['warning']==0 for v in new['format'].values()),
+                    '目标裕量案例原生记录不符')
+    before = saved['before']
+    case = bw.load(EX/'targets/wires.json')
+    rec = inputs('combined')[1]
+    d = bw.diagnose(case,rec,before,True)
+    require(d['result']['status']=='ASK_WIRE' and not d['approval'],'未确认脚号已放行')
+    for key in ('uncertain','wire'):
+        reply = bw.load(EV/'targets'/(key+'.json'))
+        require(reply['request']==(EX/'targets'/(key+'.txt')).read_text('utf-8').strip()
+                and reply['instructions']==clarify.protocol(d['result'])[0],'线束问答不匹配')
+        if key=='uncertain':
+            require(json.loads(reply['raw'])['unresolved'],'模型接受了预期接法')
+        else:
+            clarify.update_wire(case,d['result']['question'],reply,'A 3 3')
+    data = bw.diagnose(case,rec,before,True)
+    require(saved['decision']['mode']=='live' and
+            data==dict(saved['decision'],mode='replay',revision=None),'目标改版决策不符')
+    def readback(copies, output):
+        for b in 'HAB':
+            require(bw.hashes(copies/b)==saved['after'][b]['sha256'],'目标改版文件不符')
+        return saved['after']
+    with tempfile.TemporaryDirectory() as tmp, patch.object(bw,'read_boards',readback):
+        result = bw.revise(BOARDS,Path(tmp),data,case,before)
+        require(result==saved['decision']['revision'] and
+                bw.load(Path(tmp)/'assembly.json')==saved['assembly'],'目标改版回读不符')
+    d = bw.diagnose(bw.load(EX/'targets/margin.json'),inputs('unknown')[1],before,True)
+    require(not d['approval'] and d['result']['constraints']['cause']=='ELECTRICAL',
+            '未识别电流与上升时间约束冲突')
+    print('5% target / 260 pF ASK_WIRE → REPAIR → PASS / 290 pF UNSAT')
+
+
 def main():
     before = revision('combined',*inputs('combined'))
     states = dict(single='PASS',combined='REPAIR',unknown='ASK',resolved='REPAIR',
@@ -123,6 +163,7 @@ def main():
                 bw.diagnose(updated,record,before,True)['result']==results['resolved'], '追问结果不符')
         print('reply 290 pF')
         revision('resolved',updated,record)
+    targets()
     print('Offline checks passed. No fresh editor or model runs.')
 
 
