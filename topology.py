@@ -7,6 +7,7 @@ from eda import require
 
 
 ROLES = ('V+', 'GND', 'SDA', 'SCL')
+LINES = ('SDA', 'SCL')
 STRAPS = {'12': 72, '23': 73}
 
 
@@ -18,7 +19,26 @@ def ohms(value):
     return int(r)
 
 
-def _trace(reports, facts, partial):
+def per_line(facts):
+    caps = facts['cap_pf']
+    require(isinstance(caps,dict) and caps and set(caps)<={'A','B','AB'}, '无效的装配电容表')
+    if all(isinstance(c,list) for c in caps.values()):
+        return False
+    require(all(isinstance(c,dict) and set(c)==set(LINES) and
+                all(isinstance(v,list) for v in c.values()) for c in caps.values()),
+            '逐线电容须分别给出 SDA 和 SCL，不能与共用电容格式混用')
+    return True
+
+
+def _active(states):
+    if states is None:
+        return ['A','B']
+    require(isinstance(states,(list,tuple)) and states and
+            all(s in ('A','B','AB') for s in states), '无效的装配要求')
+    return sorted(set(''.join(states)))
+
+
+def _trace(reports, facts, partial, active):
     require(set(facts)-{'bijective','min_margin'}==
             set('vmax tolerance budget_ma rise_ns stock cap_pf wires straps dnp source'.split()),
             '电气约束或来源字段不完整')
@@ -26,8 +46,12 @@ def _trace(reports, facts, partial):
     require(isinstance(facts['source'],str) and facts['source'].strip(), '请提供外部参数依据')
     require(1.4 <= facts['vmax'] <= 3.6 and 0 < facts['budget_ma'] <= 3
             and 0 < facts['rise_ns'] <= 300, '超出首版 TMP102 Fast-mode 模型边界')
-    require(set(facts['wires'])==set('AB') and set(facts['straps'])==set('AB'), '缺少线束或跳帽位置')
-    require(isinstance(facts['dnp'], list) and set(facts['dnp'])<=set('AB'), '不支持的未装配置')
+    require(isinstance(facts['wires'],dict) and set(active)<=set(facts['wires'])<=set('AB')
+            and set(facts['straps'])==set('AB'), '缺少线束或跳帽位置')
+    separate = per_line(facts)
+    dnp = facts['dnp']
+    require(isinstance(dnp,list) and all(isinstance(x,str) for x in dnp)
+            and len(set(dnp))==len(dnp), '不支持的未装配置')
     stock=facts['stock']
     require(isinstance(stock,list) and all(type(r) is int and 0<=r<=10**9 for r in stock),
             '备料单位为整数欧姆，0 表示不装')
@@ -57,70 +81,77 @@ def _trace(reports, facts, partial):
             require(set(pins('C1','C0805',2))=={vcc,gnd}, b+' C1 并非电源去耦')
             jack = pins('J1','HDR4',4)
             require(set(jack)==set(nets.values()), b+' 插座须分别直连四个总线网络')
-            wire = facts['wires'][b]
-            require(isinstance(wire,list) and len(wire)==4, b+' 线束须有四个针位')
-            known = [i for i in wire if i is not None]
-            require((partial or len(known)==4) and all(type(i) is int and 1<=i<=4 for i in known)
-                    and len(set(known))==len(known), b+' 线束须为一对一映射')
             route = {}
-            header = 'J1' if b=='A' else 'J2'
-            for k,hnet in result['H']['nets'].items():
-                start = ports[b].index(hnet)
-                dest = wire[start]
-                if dest is None:
-                    continue
-                path = f'H.{header}.{start+1} ({hnet}) → {b}.J1.{dest} ({jack[dest-1]})'
-                require(jack[dest-1]==nets[k], f'线序冲突 / {k} / {path} / 预期 {nets[k]}')
-                target = parts['U1']['pins']
-                route[k] = path + ' → '+b+'.U1.'+next(i for i in target if target[i]==nets[k])
+            if b in active:
+                wire = facts['wires'][b]
+                require(isinstance(wire,list) and len(wire)==4, b+' 线束须有四个针位')
+                known = [i for i in wire if i is not None]
+                require((partial or len(known)==4) and all(type(i) is int and 1<=i<=4 for i in known)
+                        and len(set(known))==len(known), b+' 线束须为一对一映射')
+                header = 'J1' if b=='A' else 'J2'
+                for k,hnet in result['H']['nets'].items():
+                    start = ports[b].index(hnet)
+                    dest = wire[start]
+                    if dest is None:
+                        continue
+                    path = f'H.{header}.{start+1} ({hnet}) → {b}.J1.{dest} ({jack[dest-1]})'
+                    require(jack[dest-1]==nets[k], f'线序冲突 / {k} / {path} / 预期 {nets[k]}')
+                    target = parts['U1']['pins']
+                    route[k] = path + ' → '+b+'.U1.'+next(i for i in target if target[i]==nets[k])
             result[b] = dict(nets=nets,paths=route,strap=facts['straps'][b],
                              addr=STRAPS[facts['straps'][b]])
             require(set(pins('R3','R0805',2))=={vcc,alert} and ohms(parts['R3']['value'])==10000,
                     b+' ALERT 支路不支持')
 
         require(len(set(nets.values()))==4 and all(nets.values()), b+' 总线网络不完整')
-        refs, values = {}, []
-        for role in ('SDA','SCL'):
+        refs, values = {}, {}
+        for role in LINES:
             matches = [ref for ref,p in parts.items() if re.fullmatch(r'R\d+',ref)
                        and set(p['pins'].values())=={nets['V+'],nets[role]}]
             require(len(matches)==1, b+' '+role+' 必须恰有一个上拉')
             ref = matches[0]
             pins(ref,'R0805',2)
             refs[role] = ref
-            values.append(ohms(parts[ref]['value']))
-        require(used==set(parts) and values[0]==values[1], b+' 有未建模元件或两线上拉不相同')
-        result[b].update(pullups=refs,ohms=0 if b in facts['dnp'] else values[0])
+            value = ohms(parts[ref]['value'])
+            values[role] = 0 if b+'.'+ref in dnp else value
+        require(used==set(parts) and (separate or values['SDA']==values['SCL']),
+                b+' 有未建模元件或两线上拉不相同')
+        result[b].update(pullups=refs,ohms=values if separate else (0 if b in dnp else values['SDA']))
+    valid_dnp = {b+'.'+ref for b in 'AB' for ref in result[b]['pullups'].values()} if separate else set('AB')
+    require(set(dnp)<=valid_dnp, '不支持的未装配置')
     return result
 
 
-def trace(reports, facts):
-    return _trace(reports, facts, partial=False)
+def trace(reports, facts, states=None):
+    return _trace(reports, facts, partial=False, active=_active(states))
 
 
-def inspect_wires(reports, facts):
+def inspect_wires(reports, facts, states=None):
     """Use a confirmed bijection only. Never fill a gap from the desired net."""
     wires = facts['wires']
-    require(isinstance(wires,dict) and set(wires)==set('AB'), '缺少线束')
+    active = _active(states)
+    require(isinstance(wires,dict) and set(active)<=set(wires)<=set('AB'), '缺少线束')
     if facts.get('bijective', True) is True and all(
-            isinstance(w,list) and None not in w for w in wires.values()):
+            isinstance(wires[b],list) and None not in wires[b] for b in active):
         return None  # The caller must still trace the full mapping.
     if facts.get('bijective') is not True:
-        return dict(status='BLOCKED', text='请先核实两条线束均一一对应、无开路或短路，并记录依据。')
+        scope = '两条线束均' if len(active)==2 else active[0]+' 线束'
+        return dict(status='BLOCKED', text='请先核实'+scope+'一一对应、无开路或短路，并记录依据。')
     try:
-        _trace(reports, facts, partial=True)
+        _trace(reports, facts, partial=True, active=active)
     except ValueError as exc:
         return dict(status='BLOCKED', text=str(exc))
 
-    missing = {b: sorted(set(range(1,5))-set(wires[b])) for b in 'AB'}
+    missing = {b: sorted(set(range(1,5))-set(wires[b])) for b in active}
     count = prod(factorial(len(pins)) for pins in missing.values())
     if count==1:
-        resolved = {b: [missing[b][0] if i is None else i for i in wires[b]] for b in 'AB'}
-        return dict(status='CONFIRMED', wires=resolved, candidate_count=count,
+        resolved = {b: [missing[b][0] if i is None else i for i in wires[b]] for b in active}
+        return dict(status='CONFIRMED', wires={**wires, **resolved}, candidate_count=count,
                     text='根据已确认的一一对应关系，用各线束唯一剩余的针号补齐映射。')
 
     # With k unused pins each answer leaves count/k possible permutations.
     # Query the largest k to minimize the largest remaining group.
-    b = max('AB', key=lambda b: len(missing[b]))
+    b = max(active, key=lambda b: len(missing[b]))
     pin = wires[b].index(None)+1
     header = 'J1' if b=='A' else 'J2'
     return dict(status='ASK_WIRE', board=b, pin=pin, options=missing[b], candidate_count=count,
@@ -129,15 +160,36 @@ def inspect_wires(reports, facts):
 
 
 def specification(mapped, task, facts):
-    spec = {k:facts[k] for k in ('vmax','tolerance','budget_ma','rise_ns')}
-    if 'min_margin' in facts:
-        spec['min_margin'] = facts['min_margin']
-    spec['states'] = {s:facts['cap_pf'][s] for s in task['states']}
-    spec['boards'] = {}
-    for b, m in mapped.items():
-        options = facts['stock'] if b in task['resistors'] else []
-        entry = dict(ohms=m['ohms'],choices=sorted({m['ohms'],*options}))
-        if b!='H':
-            entry.update(addr=m['addr'], addresses=list(STRAPS.values()) if b in task['jumpers'] else [m['addr']])
-        spec['boards'][b] = entry
-    return spec
+    active = _active(task['states'])
+    require(all(set(mapped[b]['paths'])==set(ROLES) for b in active), '装配要求超出已核实的线束范围')
+    separate = per_line(facts)
+    require(separate==('refs' in task), '逐线模式须按位号授权，共用电容模式不接受位号权限')
+    require(set(task['states'])<=set(facts['cap_pf']), '缺少装配电容上界')
+    for key in ('resistors','jumpers'):
+        require(isinstance(task[key],list) and set(task[key])<=set('AB'), '只能授权子板 / '+key)
+    refs = task.get('refs',[])
+    if separate:
+        allowed = {b+'.'+ref for b in active for ref in mapped[b]['pullups'].values()}
+        require(not task['resistors'] and isinstance(refs,list) and
+                all(isinstance(r,str) and r in allowed for r in refs) and len(set(refs))==len(refs),
+                '逐线模式只接受参与装配的子板上拉位号，不可重复或按整板授权')
+
+    def line_spec(role):
+        spec = {k:facts[k] for k in ('vmax','tolerance','budget_ma','rise_ns')}
+        if 'min_margin' in facts:
+            spec['min_margin'] = facts['min_margin']
+        caps = facts['cap_pf']
+        spec['states'] = {s:caps[s][role] if role else caps[s] for s in task['states']}
+        spec['boards'] = {}
+        for b,m in mapped.items():
+            value = m['ohms'][role] if role else m['ohms']
+            editable = b+'.'+m['pullups'][role] in refs if role else b in task['resistors']
+            choices = sorted({value,*facts['stock']}) if b in active and editable else [value]
+            entry = dict(ohms=value,choices=choices)
+            if b!='H':
+                movable = b in active and b in task['jumpers']
+                entry.update(addr=m['addr'],addresses=list(STRAPS.values()) if movable else [m['addr']])
+            spec['boards'][b] = entry
+        return spec
+
+    return dict(lines={r:line_spec(r) for r in LINES}) if separate else line_spec(None)

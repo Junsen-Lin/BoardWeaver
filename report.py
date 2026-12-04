@@ -42,10 +42,12 @@ def esc(x):
 
 
 def group(state):
-    return '+'.join('H'+esc(state))
+    return esc('+'.join('H'+state))
 
 
 def resistor(r):
+    if isinstance(r,dict):
+        return ' / '.join(resistor(r[k]) for k in ('SDA','SCL'))
     return f'{r/1000:g} kΩ' if r else '不装'
 
 
@@ -57,7 +59,12 @@ def changes(trace, plan):
     lines = []
     for b, r in plan['ohms'].items():
         old = trace[b]
-        if old['ohms'] != r:
+        if isinstance(r,dict):
+            for role,value in r.items():
+                prev = old['ohms'][role]
+                if value!=prev:
+                    lines.append(f"{b}.{old['pullups'][role]} ({role})　{resistor(prev)} → {resistor(value)}")
+        elif old['ohms'] != r:
             refs = '、'.join(b+'.'+ref for ref in old['pullups'].values())
             lines.append(f"{refs}　{resistor(old['ohms'])} → {resistor(r)}")
         if b != 'H' and old['addr'] != plan['addr'][b]:
@@ -77,11 +84,20 @@ def verdict(row, target=0):
     return f'<b class="bad">{faults}</b>' if faults else '<b class="good">满足约束</b>'
 
 
+def exclusions(scope):
+    if not scope:
+        return ''
+    names = '、'.join(group(s) for s in scope)
+    notes = ''.join(f'<p><b>{group(s)}</b>　{esc(text)}</p>' for s,text in scope.items())
+    return f'<details class="box"><summary>未纳入本次验收　{names}</summary>{notes}</details>'
+
+
 def render(data):
     trace, spec, r, rev = (data[k] for k in ('trace','spec','result','revision'))
     status, plan = r['status'], r['plan']
     live = data['mode'] == 'live'
     mode = '本次调用 EDA' if live else '离线回放'
+    scope = exclusions(data.get('scope'))
     if status in ('ASK_WIRE','BLOCKED'):
         title = '待核实线束' if status=='ASK_WIRE' else '停止改版'
         return (f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
@@ -90,9 +106,16 @@ def render(data):
                 f'<header><b>BoardWeaver　线束核查</b><small>{mode}　{esc(data["version"])}</small></header>'
                 f'<h1>{title}</h1><p>{esc(data["request"])}</p>'
                 f'<div class="box"><b>{esc(data["wiring"]["text"])}</b></div>'
-                f'<p>尚未进行电气求解，无可执行的改版。</p>'
+                f'<p>尚未进行电气求解，无可执行的改版。</p>{scope}'
                 f'<footer>参数依据　{esc(data["source"])}</footer></main></body></html>')
+    separate = 'lines' in spec
+    if separate:
+        spec = spec['lines']['SDA']  # Shared budgets and assembly names.
     target = spec.get('min_margin',0)
+    def flatten(items):
+        return {(s,k):v for s,row in items.items()
+                for k,v in (row.items() if separate else [('',row)])}
+    baseline = flatten(r['baseline'])
     checked = rev and rev['verification']['status'] == 'PASS'
     flag, tone, title = {
         'PASS': ('原装配通过', '', '无需改动'),
@@ -103,17 +126,24 @@ def render(data):
     if rev:
         flag, tone = ('副本复验通过' if live else '回放复验通过', '') if checked else ('复验未通过', 'bad')
     active = [b for b in 'AB' if any(b in s for s in spec['states'])]
-    chips = ''.join(f'<div class="chip"><b>子板 {b}</b><span>{resistor(trace[b]["ohms"])}　'
-                    f'0x{trace[b]["addr"]:02X}</span></div>' for b in active)
+    chips = ''
+    for b in active:
+        addr = f'　0x{trace[b]["addr"]:02X}'
+        chips += (f'<div class="chip"><b>子板 {b}{addr if separate else ""}</b>'
+                  f'<span>{resistor(trace[b]["ohms"])}{"" if separate else addr}</span></div>')
+    count = esc(r['candidate_count'])
+    search = (f'按 SDA、SCL 和共用地址分别求解。逻辑上有 {count} 种组合'
+              if separate else f'枚举 {count} 种方案')
+    legend = '原设计上拉按 SDA / SCL 排列' if separate else '原设计每线上拉与地址'
     html = [f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} | BoardWeaver</title><style>{CSS}</style></head><body><main>
 <header><b>BoardWeaver　多板 I²C 诊断</b><small>{mode}　{esc(data['version'])}</small></header>
 <div class="hero"><div><span class="flag {tone}">{flag}</span><h1>{title}</h1>
-<p>{esc(data['request'])}</p>枚举 {esc(r['candidate_count'])} 种方案，{esc(r['feasible_count'])} 种覆盖全部电容上界。</div>
+<p>{esc(data['request'])}</p>{search}，{esc(r['feasible_count'])} 种覆盖全部电容上界。</div>
 <div class="bus"><div class="branch"><div class="chip"><b>主板 H</b>
 <span>{resistor(trace['H']['ohms'])}</span></div><div class="link {'two' if len(active)==2 else ''}"></div>
-<div class="branches">{chips}</div></div><small>原设计每线上拉与地址　/　接口示意</small></div></div>"""]
+<div class="branches">{chips}</div></div><small>{legend}　/　接口示意</small></div></div>""",scope]
 
     if data.get('wiring'):
         html.append(f'<p>{esc(data["wiring"]["text"])} 完整路径见下方逐脚线序。</p>')
@@ -123,42 +153,55 @@ def render(data):
                     f'{spec["rise_ns"]*(1-target):g} ns。</p>')
     if status == 'ASK':
         q = r['question']
+        label_state = group(q['state'])+(' '+esc(q['line']) if separate else '')
         html.append(f'<div class="box"><b>待核实条件</b><p>{esc(q["text"])}</p><div class="split">')
         for end in ('lower','upper'):
             witness = q[end]
             cap, p = witness['caps_pf'][q['state']], witness['plan']
+            if separate:
+                cap = cap[q['line']]
             label = f"最少改 {esc(p['cost'])} 个位号" if p else '无解'
-            html.append(f"<div><b>{group(q['state'])} 为 {esc(cap)} pF　{label}</b>"
+            html.append(f"<div><b>{label_state} 为 {esc(cap)} pF　{label}</b>"
                         f"<p>{changes(trace,p) if p else '可选阻值和地址均无法满足要求。'}</p></div>")
         html.append(f'</div><details><summary>查看临界值与对应装配</summary>'
-                    f'{group(q["state"])} 每线电容上界为 {esc(q["threshold_pf"])} pF 时，'
+                    f'在上述其他条件下，{label_state} {"" if separate else "每线"}电容上界为 {esc(q["threshold_pf"])} pF 时，'
                     f'可采用以下装配。<p>{changes(trace,q["threshold_plan"])}</p></details></div>')
     elif status == 'UNSAT':
         core = '、'.join(group(s) for s in r['conflict_states'])
+        if separate:
+            core += '　'+('共用地址' if r['conflict_line']=='address' else esc(r['conflict_line']))
         html.append(f'<div class="box"><b>最小冲突组合　{core}</b><p>仅保留这些装配，即使取电容区间下端也无解。</p>')
         proof = r.get('constraints')
         if proof:
             html.append(f'<b>按各装配电容上界反推</b><p>{esc(proof["text"])}</p>')
             if proof['address_blocked']:
                 html.append('<p>当前跳帽权限下，双接地址冲突也无法消除。</p>')
-            rows = [[group(s),f'{w["min_ohms"]:.3f}',f'{w["max_ohms"]:.3f}',
-                     '无交集' if w['empty'] else '有交集',f'{w["margin_upper"]:.2%}']
-                    for s,w in proof['windows'].items()]
-            html.append(table(['装配','电流要求 ≥ Ω','上升时间要求 ≤ Ω','等效阻值范围','单装配裕量上限'],rows))
-            html.append('<p>表中为近似值。单装配上限允许任意等效阻值，未考虑库存、主板及其他装配。</p>')
-            if proof['best_stock_margin'] is not None:
-                html.append(f'<p>按当前库存和权限，排除缺少上拉和地址冲突后，'
-                            f'全部装配的最差裕量最高为 {proof["best_stock_margin"]:.2%}。</p>')
-            if proof['continuous_ohms']:
+            reasons = proof['lines'] if separate else {'':proof}
+            for line,reason in reasons.items():
+                if line:
+                    html.append(f'<p><b>{esc(line)}</b>　{esc(reason["text"])}</p>')
+                rows = [[group(s),f'{w["min_ohms"]:.3f}',f'{w["max_ohms"]:.3f}',
+                         '无交集' if w['empty'] else '有交集',f'{w["margin_upper"]:.2%}']
+                        for s,w in reason['windows'].items()]
+                html.append(table(['装配','电流要求 ≥ Ω','上升时间要求 ≤ Ω','等效阻值范围','单装配裕量上限'],rows))
+                if reason['best_stock_margin'] is not None:
+                    subject = esc(line)+' 的' if line else '全部装配的'
+                    html.append(f'<p>按当前库存和上拉权限，排除缺少上拉和地址冲突后，'
+                                f'{subject}最差裕量最高为 {reason["best_stock_margin"]:.2%}。</p>')
+            if reasons:
+                html.append('<p>表中为近似值。单装配上限允许任意等效阻值，未考虑库存、主板及其他装配。</p>')
+            if any(v['continuous_ohms'] for v in reasons.values()):
                 html.append('<p>连续阻值仅用于判断约束。精确分数保存在 decision.json 中，不能直接用于采购或改版。</p>')
         change = r.get('cap_change')
         if change:
-            html.append(f"若只降低 {group(change['state'])} 每线电容，以下方案的可行上限约为 "
+            line = esc(change['line'])+' ' if separate else '每线'
+            html.append(f"若只降低 {group(change['state'])} {line}电容，以下方案的可行上限约为 "
                         f"{change['threshold_pf']:.3f} pF。请核实新条件后重新求解。"
                         f"<p>{changes(trace,change['threshold_plan'])}</p>")
         alt = r.get('hypothetical')
         if alt and alt.get('status') == 'LIMIT':
-            html.append(f"<p>放宽修改权限后有 {esc(alt['candidate_count'])} 种候选，超过搜索上限。"
+            line = ' '+esc(alt['line'])+' ' if separate else ''
+            html.append(f"<p>放宽修改权限后{line}有 {esc(alt['candidate_count'])} 种候选，超过搜索上限。"
                         "尚不能判断放宽后是否有解。</p>")
         elif alt:
             labels = '、'.join(k.replace('.pullups',' 板成对上拉') for k in alt['unlock'])
@@ -167,26 +210,33 @@ def render(data):
                         f'例如允许改动 {esc(labels)}，可得到以下方案。</p>{changes(trace,alt["plan"])}')
         html.append('</div>')
     elif status == 'REPAIR':
-        findings = '<br>'.join(group(s)+'　'+verdict(row,target) for s,row in r['baseline'].items())
+        findings = '<br>'.join(group(s)+(' '+esc(k) if k else '')+'　'+verdict(row,target)
+                               for (s,k),row in baseline.items())
         html.append(f'<div class="box split"><div><b>原设计在电容上界下的表现</b><br>{findings}</div>'
                     f'<div><b>{"复验方案" if checked else "建议方案"}</b><br>{changes(trace,plan)}</div></div>')
         if rev:
             html.append('<details><summary>副本变更记录</summary>'+'<br>'.join(map(esc,rev['changes']))+'</details>')
 
     after = rev['verification']['baseline'] if rev else r['verified'] if status=='REPAIR' else None
+    if after:
+        after = flatten(after)
     comparison = ('原设计 → '+('副本读回' if rev else '建议方案')) if after else '原设计'
-    html.append(f'<h2>逐项装配检查</h2><p>{comparison}。SDA、SCL 上拉对称，按每线电容上界计算。'
+    method = '按 SDA、SCL 各自的上拉和电容上界计算，共用一组地址' if separate else 'SDA、SCL 上拉对称，按每线电容上界计算'
+    html.append(f'<h2>逐项装配检查</h2><p>{comparison}。{method}。'
                 f'预算 {esc(spec["budget_ma"])} mA，上升时间限值 {esc(spec["rise_ns"])} ns。</p>')
     rows = []
-    for s, row in r['baseline'].items():
-        records = [row,after[s]] if after else [row]
-        cells = [group(s),esc(row['cap_pf'])]
+    for (s,k), row in baseline.items():
+        records = [row,after[s,k]] if after else [row]
+        cells = [group(s)] + ([esc(k)] if separate else []) + [esc(row['cap_pf'])]
         for field in ('req_ohms','current_ma','rise_ns'):
             cells.append(' → '.join('—' if x[field] is None else f'{x[field]:.2f}' for x in records))
+        if separate:
+            cells.append(' → '.join('—' if x['margin'] is None else f'{x["margin"]:.2%}' for x in records))
         rows.append(cells+[' → '.join(verdict(x,target) for x in records)])
-    html.append(table(['装配','电容 pF','并联阻值 Ω','电流 mA','上升时间 ns','结果'], rows))
+    head = ['装配'] + (['信号'] if separate else []) + ['电容 pF','并联阻值 Ω','电流 mA','上升时间 ns']
+    html.append(table(head+(['相对裕量'] if separate else [])+['结果'], rows))
     if plan and (not rev or checked):
-        slack = min(v['margin'] for v in (after or r['baseline']).values())
+        slack = min(v['margin'] for v in (after or baseline).values())
         html.append(f'<p>最差相对余量 {slack:.2%}。改动位号数相同时，优先选择最差余量最大的方案。</p>')
     html.append('<details><summary>查看主板插座到传感器的逐脚线序</summary>')
     rows = [[b,esc(role),esc(path)] for b in active for role,path in trace[b]['paths'].items()]

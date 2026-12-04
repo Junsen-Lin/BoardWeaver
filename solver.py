@@ -114,10 +114,23 @@ def solve(spec):
     def check(plan, caps):
         return {s: _check(spec, plan, s, c) for s, c in caps.items()}
 
+    # Single-child checks do not depend on the absent board or either address.
+    single = {}
     def feasible(caps):
         for plan in plans:
-            rows = check(plan, caps)
-            if all(not row['errors'] for row in rows.values()):
+            rows = {}
+            for s,c in caps.items():
+                if s=='AB':
+                    row = _check(spec,plan,s,c)
+                else:
+                    key = s,c,plan['ohms']['H'],plan['ohms'][s]
+                    if key not in single:
+                        single[key] = _check(spec,plan,s,c)
+                    row = single[key]
+                if row['errors']:
+                    break
+                rows[s] = row
+            else:
                 yield plan, rows
 
     def best(caps):

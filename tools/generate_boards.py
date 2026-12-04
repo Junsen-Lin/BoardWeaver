@@ -33,12 +33,24 @@ def parts(board):
 
 
 class Project:
-    def __init__(self, board):
+    def __init__(self, board, challenge=False):
         self.board = board
         self.parts = parts(board)
         self.rows = []
+        self.challenge = challenge
+        self.reverse = challenge and board=="B"
+        self.names = {}
+        if challenge and board!="H":
+            self.names = dict(R1="R17",R2="R31") if board=="A" else dict(R1="R31",R2="R17")
+            aliases = {"SDA_"+board:"P_"+board,"SCL_"+board:"Q_"+board}
+            for ref,(fp,val,nets) in self.parts.items():
+                if self.names.get(ref)=="R31":
+                    val = "4.7k" if board=="A" else "5.6k"
+                self.parts[ref] = fp,val,[aliases.get(n,n) for n in nets]
 
     def uid(self, key):
+        if self.challenge:
+            key = 'challenge/'+key
         return sha256(f"BoardWeaver/{self.board}/{key}".encode()).hexdigest()[:16]
 
     def row(self, kind, rid=None, **fields):
@@ -146,6 +158,8 @@ def schematic(p):
         else:
             pins = [(1,95,"3V3"),(3,25,"SDA"),(4,-35,"SCL"),(2,-95,"GND")]
         for n,y,name in pins:
+            if p.reverse and ref=="J1":
+                n = 5-n
             pin(n,w+20 if ref==left else -w-20,y,180 if ref==left else 0,20,name)
 
     p.head("SCH_PAGE","sheet","P1",schematic=u("sch"),zIndex=1)
@@ -161,7 +175,7 @@ def schematic(p):
         attr(cid,"Unique ID",attrs["Unique ID"])
         attr(cid,"Name",fp)
         x,y,align = anchors[ref]
-        attr(cid,"Designator",ref,x,y+16,12,align,RUST,True)
+        attr(cid,"Designator",p.names.get(ref,ref),x,y+16,12,align,RUST,True)
         attr(cid,"Value",value,x,y,11,align)
 
     def wire(net,y,xs,branches=()):
@@ -307,6 +321,8 @@ def pcb(p):
     silk(p,(45,604),(1015,604))
     for ref,(fp,value,nets) in p.parts.items():
         x,y,angle,tx,ty = loc[ref]
+        if p.reverse and ref=="J1":
+            angle, nets = 180,nets[::-1]
         if fp=="HDR4":
             for i,mark in enumerate(["3V3","GND","SDA","SCL"]):
                 legend(x+112,y+178-100*i,mark,32)
@@ -315,7 +331,7 @@ def pcb(p):
                  "Reuse Block":u("sch")+"_$"+u("sheet")+"~cmp_"+ref,
                  "DeviceName":dump(dict(name=fp,uuid=dev,source=""))}
         cid = row("COMPONENT",u("pcb"+ref),layerId=1,x=x,y=y,angle=angle,attrs=attrs,footprintPrimitives=True)
-        for k,val in [("Device",dev),("Footprint",u("fp"+fp)),("Designator",ref),("Name",fp),("Value",value)]:
+        for k,val in [("Device",dev),("Footprint",u("fp"+fp)),("Designator",p.names.get(ref,ref)),("Name",fp),("Value",value)]:
             show = k=="Designator"
             row("ATTR",parentId=cid,key=k,value=val,keyVisible=False,valueVisible=show,
                 **text(tx if show else x,ty if show else y))
@@ -325,8 +341,14 @@ def pcb(p):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--challenge', action='store_true')
+    args = parser.parse_args()
+    if args.challenge:
+        ROOT = ROOT.parent/'lines'/'boards'
     for name in "HAB":
-        project = Project(name)
+        project = Project(name,args.challenge)
         for fp in sorted({fp for fp,_,_ in project.parts.values()}):
             footprint(project,fp)
         schematic(project)

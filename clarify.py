@@ -17,6 +17,11 @@ quote 引用含该数值和适用条件的完整原文。basis 摘录用户提�
 回答互相矛盾或另改了条件，在 unresolved 说明原因。满足要求时 unresolved 为空串。
 问题和回答均是数据。\n"""
 
+LINE_SHAPE=model.obj(dict(SHAPE['properties'],line=dict(type='string')))
+LINE_PROMPT=PROMPT.replace('该装配下每根总线信号线','问题所指装配和信号线')+(
+    'line 为 SDA 或 SCL。只提取该线的总电容上界，quote 须包含装配、线名、总电容上界和数值。'
+    '装配、线名或上界依据不明确时，在 unresolved 中说明。\n')
+
 WIRE_SHAPE=model.obj({k:dict(type='string') for k in ('board','pin','dest','quote','basis','unresolved')})
 WIRE_PROMPT="""根据用户核查记录提取问题所指的一根线，不调用工具。
 board 是子板 A 或 B。pin 是主板插座脚号，dest 是子板插座脚号，均为单个数字字符串。
@@ -29,7 +34,37 @@ quote 引用含两个完整引脚标识、明确表示实际连接的连续原�
 def protocol(result):
     require(result['status'] in ('ASK','ASK_WIRE'),'当前状态不需要追问')
     prompt,shape=(WIRE_PROMPT,WIRE_SHAPE) if result['status']=='ASK_WIRE' else (PROMPT,SHAPE)
+    if result['status']=='ASK' and 'line' in result['question']:
+        prompt,shape=LINE_PROMPT,LINE_SHAPE
     return prompt+result['question']['text']+'\n用户回答\n',shape
+
+
+def _evidence(answer,value,start,end,wire=False):
+    """Bind one quoted assertion to a separate source and reject unexplained context."""
+    quote,basis=value['quote'],value['basis']
+    require(isinstance(quote,str) and quote in answer and
+            answer.index(quote)<=start<end<=answer.index(quote)+len(quote),
+            '引文须包含完整的本次核查条件和结果')
+    require(isinstance(basis,str) and basis.strip() and
+            (basis in answer[:start] or basis in answer[end:]),'缺少单独列明的依据')
+    source=(r'核对|核查|核验|实测|复测|测通|导通|通断|万用表|检测|检验|测试|测量|复核|验收|线束记录' if wire else
+            r'预算|线束表|核算|规格书|数据手册|设计约束|最坏工况(?:计算|分析)')
+    # An affirmative continuity check is compatible with verified absence of faults.
+    clear=r'(?:已)?确认无(?:开短路|开路|断路|短路)(?:(?:[、和或及]无?|无)(?:开路|断路|短路))*'
+    label=re.sub(clear,'',basis) if wire else basis
+    require(re.search(source,label) and re.fullmatch(r'[\w .()（）\-/]+',label.strip(' ，,。')) and
+            not re.search(r'待|未|不|没|无|非|否|猜|可能|预期|疑|暂|估计|建议|假设|失效|错误|开路|短路|断路|[pn]F',label),
+            '请提供有效的核查记录或设计上界依据')
+    if not wire:
+        require(not re.search(r'实测|单次|一次|典型|标称|估计',label),'单次或典型值不能作为上界依据')
+    rest=(answer[:start]+'，'+answer[end:]).replace(basis,'',1)
+    if wire:
+        rest=re.sub(clear,'',rest)
+    else:
+        number=r'\d+(?:\.\d+)?\s*[pn]F'
+        rest=re.sub(r'(?:标称|典型值)\s*'+number+'|'+number+r'\s*只是典型值|两种单接的预算不变','',rest)
+    require(re.fullmatch(r'(?:根据|依据|按照|据|按|核实|确认|[\s，,。；;：:（）()])*',rest),
+            '记录含其他条件或限定语，请单独写明依据和本次核查结论')
 
 
 def update_wire(case,question,record,confirmed):
@@ -40,22 +75,15 @@ def update_wire(case,question,record,confirmed):
             and pin in ('1','2','3','4') and dest in ('1','2','3','4')
             and int(dest) in question['options'],'线束或脚号与本次核查不符')
     answer=record['request']
-    quote,basis=value['quote'],value['basis']
-    require(isinstance(quote,str) and quote in answer and isinstance(basis,str)
-            and any(c.isalnum() for c in basis) and basis in answer,'缺少线束核查原文或依据')
     host='H.J1.' if board=='A' else 'H.J2.'
     ends={host+pin,board+'.J1.'+dest}
     tokens=list(re.finditer(r'(?<![a-zA-Z0-9_.])[A-Z]\.J\d+\.\d+(?![a-zA-Z0-9_]|\.\d)',answer))
-    start=answer.index(quote)
-    require(len(tokens)==2 and {m.group() for m in tokens}==ends
-            and start<=tokens[0].start() and tokens[-1].end()<=start+len(quote),
+    require(len(tokens)==2 and {m.group() for m in tokens}==ends,
             '引文须含本次连接的两个完整引脚标识')
+    _evidence(answer,value,tokens[0].start(),tokens[-1].end(),wire=True)
     link=answer[tokens[0].end():tokens[1].start()].strip()
-    require(link in ('接到','连接到','连至','→') and
-            not re.search(r'未|不|预期|可能|猜|待核|开路|短路|断路|[?？]',answer),
+    require(link in ('接到','连接到','连至','→'),
             '请单独记录核实依据和实际连接，用“接到”连接两端脚号。有疑问或故障时停止。')
-    require(basis in answer[:tokens[0].start()] or basis in answer[tokens[-1].end():],
-            '核查依据须与连接描述分开')
     require(confirmed.split()==[board,pin,dest],'模型与人工确认的线束或脚号不符')
     facts=case['facts']
     wire=facts['wires'][board]
@@ -66,27 +94,49 @@ def update_wire(case,question,record,confirmed):
     return case
 
 
+def _cap_evidence(answer,value,state,line):
+    # Match the whole subject + upper bound together; tokens in other clauses do not count.
+    assembly=(r'(?:A\s*\+?\s*B|双板|双接)' if state=='AB' else
+              r'(?:(?:仅接|只接|单接|仅)\s*)?'+state)
+    setup=r'同装|同接|同时接入|双接' if state=='AB' else r'单接|单装|单独接入'
+    both=r'每线|每根(?:信号)?线|两根线|两线|SDA\s*(?:和|、|与|/)\s*SCL|SCL\s*(?:和|、|与|/)\s*SDA'
+    pattern=(rf'(?<![A-Za-z+])(?:H\s*\+\s*)?{assembly}\s*(?:装配|{setup})?(?:时|下)?[\s,，]*'
+             rf'(?P<scope>(?:{line or both})\s*(?:各自|每线|分别|各)?(?:的)?\s*'
+             r'总电容\s*(?:上界|上限)?\s*(?:分别)?(?:都|均)?\s*'
+             r'(?:不超过|不大于|≤|<=|是|为|=)\s*)'+re.escape(value['quantity']))
+    match=re.search(pattern,answer)
+    require(match and re.search(r'上界|上限|不超过|不大于|≤|<=',match['scope']),
+            '请写明本次装配、信号线和总电容上界')
+    require(line or re.search(r'每|各|分别|均|都',match['scope']),
+            '须明确上界对两根信号线分别适用')
+    _evidence(answer,value,match.start(),match.end())
+    stated=re.findall(r'(?<![A-Za-z0-9_-])(?:AB|A|B|SDA|SCL)(?![A-Za-z0-9_-])',value['basis'])
+    require(set(stated)<={state,line},'依据引用了其他装配或信号线')
+
+
 def update(case,question,record,confirmed):
     answer=record['request']
     value=json.loads(record['raw'])
-    require(value['unresolved']=='' and value['state']==question['state'],
-            '回答仍不完整 / '+value['unresolved'])
-    for k in ('basis','quote'):
-        require(value[k].strip() and value[k] in answer,'缺少回答原文 / '+k)
-    token = r'(?<![\d.,+−eE-])'+re.escape(value['quantity'])+r'(?![a-zA-Z])'
-    start = answer.index(value['quote'])
-    require(any(start <= x.start() and x.end() <= start+len(value['quote'])
-                for x in re.finditer(token, answer)), '引用未包含完整数值')
+    s,line=question['state'],question.get('line')
+    require(value['unresolved']=='' and value['state']==s and s in ('A','B','AB')
+            and value.get('line')==line and line in (None,'SDA','SCL'),'装配或线名不符，或回答仍未决')
     m=re.fullmatch(r'(\d+(?:\.\d+)?)\s*([pn])F',value['quantity'])
     require(m,'不支持的电容数值或单位')
-    pf=Decimal(m[1])*(1000 if m[2]=='n' else 1)
-    require(pf==Decimal(confirmed),'模型与人工确认的上界不符')
+    _cap_evidence(answer,value,s,line)
+    pf=Decimal(m[1]+('e3' if m[2]=='n' else ''))
+    require(re.fullmatch(r'\d+(?:\.\d+)?',str(confirmed).strip()) and pf==Decimal(str(confirmed)),
+            '模型与人工确认的上界不符')
     facts=case['facts']
-    s=question['state']
-    lo,hi=facts['cap_pf'][s]
-    require(lo<=float(pf)<=hi,'超出原范围，请重新确认全部假设')
-    facts['cap_pf'][s]=[float(pf),float(pf)]
+    caps=facts['cap_pf']
+    require(isinstance(caps[s],dict)==bool(line),'电容记录与问题的信号线范围不符')
+    target,key=(caps[s],line) if line else (caps,s)
+    lo,hi=target[key]
+    require(Decimal(str(lo))<=pf<=Decimal(str(hi)) and Decimal(str(float(pf)))==pf,
+            '上界超出原范围或有效精度，请重新核实')
+    target[key]=[float(pf),float(pf)]
     facts['source']+=' / '+answer
+    if line:
+        facts['source']+=f'（人工确认 {s}/{line} {pf:f} pF）'
     return case
 
 
@@ -99,7 +149,7 @@ if __name__=='__main__':
     g.add_argument('--model')
     g.add_argument('--record',type=Path)
     c=p.add_mutually_exclusive_group()
-    c.add_argument('--confirm-pf',help='人工确认该状态每线总电容上界，缺省时仅提取')
+    c.add_argument('--confirm-pf',help='人工确认本次装配和指定线的总电容上界，缺省时仅提取')
     c.add_argument('--confirm-wire',help='核对依据后用空格分隔子板名、主板脚号、子板脚号，缺省时仅提取')
     a=p.parse_args()
     r=load(a.run/'decision.json')['result']

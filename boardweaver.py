@@ -8,11 +8,12 @@ import shutil
 import tempfile
 
 import eda
+import lines
 from eda import require
 import model
 import report
 from relaxation import explain, constraints
-from solver import solve
+import solver
 from topology import STRAPS, trace, specification, inspect_wires
 
 
@@ -40,6 +41,33 @@ def read_boards(boards, output, replay=None):
     return reports
 
 
+def solve(spec):
+    return lines.solve(spec) if 'lines' in spec else solver.solve(spec)
+
+
+def scope_review(task, facts, reports):
+    """Try each omitted assembly, without inferring wires or granting new permissions."""
+    scope = {}
+    for s in ('A','B','AB'):
+        if s in task['states']:
+            continue
+        expanded = dict(task,states=task['states']+[s])
+        try:
+            m = trace(reports,facts,expanded['states'])
+            r = solve(specification(m,expanded,facts))
+        except (KeyError,ValueError) as exc:
+            scope[s] = '无法评估新增装配，未对其出具结论 / '+str(exc)
+            continue
+        row = r['baseline'][s]
+        faults = {e for x in ([row] if 'errors' in row else row.values()) for e in x['errors']}
+        issues = '、'.join(dict(address='地址冲突',current='电流不达标',rise='上升时间不达标',
+                               no_pullup='缺少上拉')[e] for e in sorted(faults))
+        consequence = (f"最少改动 {r['plan']['cost']} 个位号" if r['plan'] else
+                       '无可行方案' if r['status']=='UNSAT' else '还需核实电容')
+        scope[s] = f"若还要支持 {s}，原装配按上界检查{issues or '通过'}。合并要求后{consequence}。"
+    return scope
+
+
 def diagnose(case, record, reports, replay):
     require(set(case)=={'request','approved','facts'}, '案例须有 request、approved、facts')
     require(case['request']==record['request'], '模型回复和用户原文不匹配')
@@ -48,7 +76,7 @@ def diagnose(case, record, reports, replay):
     facts = case['facts']
     data = dict(request=case['request'],source=facts['source'],mode='replay' if replay else 'live',
                 revision=None,version=reports['H']['version'],approval=None)
-    wiring = inspect_wires(reports,facts)
+    wiring = inspect_wires(reports,facts,task['states'])
     if wiring:
         data['wiring'] = wiring
         if wiring['status']!='CONFIRMED':
@@ -56,10 +84,14 @@ def diagnose(case, record, reports, replay):
                           question=wiring if wiring['status']=='ASK_WIRE' else None)
             return dict(data,trace=None,spec=None,result=result)
         facts = dict(facts,wires=wiring['wires'])
-    mapped = trace(reports,facts)
+    mapped = trace(reports,facts,task['states'])
     spec = specification(mapped,task,facts)
     result = solve(spec)
-    if result['status']=='UNSAT':
+    if len(task['states'])<3:
+        data['scope'] = scope_review(task,facts,reports)
+    if result['status']=='UNSAT' and 'lines' in spec:
+        result.update(lines.explain(spec,task,mapped,facts['stock']))
+    elif result['status']=='UNSAT':
         result['hypothetical'] = explain(spec, facts['stock'])
         result['constraints'] = constraints(spec, task, result['hypothetical'])
     # A reviewed plan cannot be applied to different files, assembly facts or user constraints.
@@ -86,19 +118,25 @@ def revise(boards, staged, data, case, before):
             continue
         old = data['trace'][b]
         new = plan['ohms'][b]
-        if new != old['ohms']:
-            require(b in case['approved']['resistors'], '不可修改 '+b)
-            refs = list(old['pullups'].values())
-            if new:
-                eda.patch(target,dict.fromkeys(refs,new))
-                for ref in refs:
-                    expected[b][ref]['value'] = str(new)
-                if b in facts['dnp']:
-                    facts['dnp'].remove(b)
-            else:
-                facts['dnp'].append(b)
-            for ref in refs:
-                changes.append(f"{b}.{ref}  {old['ohms'] or 'DNP'} → {new or 'DNP'}")
+        split = 'refs' in case['approved']
+        patches = {}
+        for role,ref in old['pullups'].items():
+            key = b+'.'+ref if split else b
+            initial = old['ohms'][role] if split else old['ohms']
+            value = new[role] if split else new
+            if value==initial:
+                continue
+            require(key in case['approved']['refs' if split else 'resistors'], '不可修改 '+key)
+            if value:
+                patches[ref] = value
+                expected[b][ref]['value'] = str(value)
+                if key in facts['dnp']:
+                    facts['dnp'].remove(key)
+            elif key not in facts['dnp']:
+                facts['dnp'].append(key)
+            changes.append(f"{b}.{ref}  {initial or 'DNP'} → {value or 'DNP'}")
+        if patches:
+            eda.patch(target,patches)
         if plan['addr'][b]!=old['addr']:
             require(b in case['approved']['jumpers'], '跳帽已锁定 / '+b)
             strap = next(k for k,v in STRAPS.items() if v==plan['addr'][b])
@@ -115,8 +153,10 @@ def revise(boards, staged, data, case, before):
         require(hashes(boards/b)==before[b]['sha256'], b+' 源工程发生变化')
     restored = load(staged/'assembly.json')
     require(restored==facts, '装配条件或目标与批准的方案不符')
-    mapped = trace(after,restored)
     frozen = dict(states=case['approved']['states'],resistors=[],jumpers=[])
+    if 'refs' in case['approved']:
+        frozen['refs'] = []
+    mapped = trace(after,restored,frozen['states'])
     verification = solve(specification(mapped,frozen,restored))
     require(verification['status']=='PASS' and
             all(verification['plan'][k]==plan[k] for k in ('ohms','addr')), '改版回读不吻合')

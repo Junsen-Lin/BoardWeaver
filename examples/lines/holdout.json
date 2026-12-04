@@ -1,0 +1,26 @@
+[
+  {
+    "request": "主板保持原样。A 必装，B 选装，两个出货版本共用一份改版。只准更换 A 上的 R17 和 B 上的 R31。地址跳帽只准调整 B 的。",
+    "expected": {"states": ["A", "AB"], "resistors": [], "jumpers": ["B"], "refs": ["A.R17", "B.R31"]}
+  },
+  {
+    "request": "台架一次只接一块子板，单接 A 和单接 B 都要能用。两板各自的 R31 可以换，R17 都保留原值。主板和所有跳帽封存。",
+    "expected": {"states": ["A", "B"], "resistors": [], "jumpers": [], "refs": ["A.R31", "B.R31"]}
+  },
+  {
+    "request": "这次只验双板同时接入。H 和 B 整板锁定，A 的返工清单只有 R17、R31 可换阻值，JP1 可挪跳帽改地址。",
+    "expected": {"states": ["AB"], "resistors": [], "jumpers": ["A"], "refs": ["A.R17", "A.R31"]}
+  },
+  {
+    "request": "两块都装、缺 A 或缺 B，这三种接法都要兼容。主板不改。可换的上拉只有 B.R17，尤其别动同号的 A.R17。两块子板的地址跳帽均可调整。",
+    "expected": {"states": ["A", "B", "AB"], "resistors": [], "jumpers": ["A", "B"], "refs": ["B.R17"]}
+  },
+  {
+    "request": "H 和两个地址跳帽都锁住，只考虑 A、B 同接。两份同时有效的工单，一份写只准更换 A.R31，另一份写严禁更换 A.R31。还没决定以哪份为准。",
+    "expected": null
+  },
+  {
+    "request": "两张子板一起装，跳帽和 H 都不动。只批准换一颗 R17，工单没写在哪张子板上，A 和 B 上又都有这个位号。",
+    "expected": null
+  }
+]
