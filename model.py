@@ -69,7 +69,7 @@ def cited_ref(quote, ref):
     left, right = r'(?<![a-zA-Z0-9_.])', r'(?![a-zA-Z0-9_]|\.\d)'
     if re.search(left+re.escape(ref)+right,quote):
         return True
-    subject = rf'(?:{board}|两(?:块子|块|张子)?板|A\s*(?:、|和|与)\s*B)'
+    subject = rf'(?:{board}|两(?:块子|块|张子)?板|两边\s*(?:都|均)|A\s*(?:、|和|与)\s*B)'
     prefix = rf'{left}{subject}\s*(?:板)?\s*(?:上|各自)?\s*的?[^ABHR，。；;\n.]{{0,16}}'
     return bool(re.search(prefix+r'(?:R[0-9]+\s*[、,和与]\s*)*'+part+right,quote))
 
