@@ -6,6 +6,7 @@ import random
 import unittest
 
 import lines
+import solver
 from test_solver import sample
 
 
@@ -58,8 +59,8 @@ def reference(ls):
     return prod(map(len,domains)), feasible
 
 
-def cases():
-    rng = random.Random(20261204)
+def cases(seed=20261204):
+    rng = random.Random(seed)
     for _ in range(120):
         states = rng.sample(['A','B','AB'],rng.randint(1,3))
         a = dict(sample(), min_margin=rng.choice([0,.01,.05,.1]))
@@ -79,6 +80,17 @@ def cases():
 
 
 class LineTests(unittest.TestCase):
+    def test_paired_domain_misses_crossed_solution(self):
+        ls = crossed()
+        paired = deepcopy(ls['SDA'])
+        for s in paired['states']:
+            c = max(line['states'][s][1] for line in ls.values())
+            paired['states'][s] = [c,c]
+        old = solver.solve(paired)
+        new = lines.solve(dict(lines=ls))
+        self.assertEqual((old['candidate_count'],old['status']),(4,'UNSAT'))
+        self.assertEqual((new['candidate_count'],new['feasible_count'],new['plan']['cost']),(16,1,2))
+
     def test_crossed_loads_and_shared_jumper(self):
         ls = crossed()
         for line in ls.values():
@@ -125,9 +137,10 @@ class LineTests(unittest.TestCase):
         self.assertEqual(lines.solve(dict(lines=ls))['candidate_count'],40000)
 
     def test_all_corners_against_joint_enumeration(self):
-        for i,ls in enumerate(cases()):
-            with self.subTest(i=i):
-                self.audit(ls)
+        for seed in range(20261204,20261209):
+            for i,ls in enumerate(cases(seed)):
+                with self.subTest(seed=seed,i=i):
+                    self.audit(ls)
 
     def audit(self, ls):
         r = lines.solve(dict(lines=ls))

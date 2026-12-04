@@ -1,0 +1,142 @@
+[
+  {
+    "ref": "J1",
+    "footprint": "HDR4",
+    "value": "HDR4",
+    "name": "HDR4",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "GND"
+      ],
+      [
+        "3",
+        "SDA_A"
+      ],
+      [
+        "4",
+        "SCL_A"
+      ]
+    ]
+  },
+  {
+    "ref": "R1",
+    "footprint": "R0805",
+    "value": "3.3k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "SDA_A"
+      ]
+    ]
+  },
+  {
+    "ref": "R2",
+    "footprint": "R0805",
+    "value": "22000",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "SCL_A"
+      ]
+    ]
+  },
+  {
+    "ref": "U1",
+    "footprint": "SOT563",
+    "value": "TMP102AIDRLR",
+    "name": "SOT563",
+    "pins": [
+      [
+        "1",
+        "SCL_A"
+      ],
+      [
+        "2",
+        "GND"
+      ],
+      [
+        "3",
+        "ALERT"
+      ],
+      [
+        "4",
+        "ADD0"
+      ],
+      [
+        "5",
+        "3V3"
+      ],
+      [
+        "6",
+        "SDA_A"
+      ]
+    ]
+  },
+  {
+    "ref": "JP1",
+    "footprint": "HDR3",
+    "value": "HDR3",
+    "name": "HDR3",
+    "pins": [
+      [
+        "1",
+        "GND"
+      ],
+      [
+        "2",
+        "ADD0"
+      ],
+      [
+        "3",
+        "3V3"
+      ]
+    ]
+  },
+  {
+    "ref": "C1",
+    "footprint": "C0805",
+    "value": "100nF",
+    "name": "C0805",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "GND"
+      ]
+    ]
+  },
+  {
+    "ref": "R3",
+    "footprint": "R0805",
+    "value": "10k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        "3V3"
+      ],
+      [
+        "2",
+        "ALERT"
+      ]
+    ]
+  }
+]

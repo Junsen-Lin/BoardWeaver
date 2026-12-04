@@ -52,11 +52,11 @@ def exports(boards, evidence):
     return reports
 
 
-def revision(name, case, record):
+def revision(name, case, record, boards=BOARDS):
     folder = EV/name
     require(bw.load(folder/'case.json')==case and bw.load(folder/'model.json')==record,
             name+' 输入记录不一致')
-    before = exports(BOARDS,folder/'before')
+    before = exports(boards,folder/'before')
     after = exports(folder/'boards',folder/'after')
     decision = bw.load(folder/'decision.json')
     data = bw.diagnose(case,record,before,replay=True)
@@ -71,7 +71,7 @@ def revision(name, case, record):
         return after
 
     with tempfile.TemporaryDirectory() as tmp, patch.object(bw,'read_boards',saved_readback):
-        result = bw.revise(BOARDS,Path(tmp),data,case,before)
+        result = bw.revise(boards,Path(tmp),data,case,before)
         require(bw.load(Path(tmp)/'assembly.json')==bw.load(folder/'assembly.json'),
                 name+' 装配记录不一致')
     require(result==decision['revision'] and result['verification']['status']=='PASS',
@@ -125,6 +125,42 @@ def targets():
     print('5% target / 260 pF ASK_WIRE → REPAIR → PASS / 290 pF UNSAT')
 
 
+def line_cases():
+    root = EV/'lines'
+    for name,boards,refs,count in [('cross',BOARDS,['A.R2','B.R1'],16),
+                                  ('challenge',EX/'lines/boards',['A.R31','B.R31'],9)]:
+        case = bw.load(EX/'lines'/(name+'.json'))
+        rec = bw.load(root/name/'model.json')
+        before = revision('lines/'+name,case,rec,boards)
+        d = bw.load(root/name/'decision.json')
+        result = d['result']
+        require(result['candidate_count']==count and result['feasible_count']==1 and
+                [c.split()[0] for c in d['revision']['changes']]==refs,'逐线方案不符')
+        for b,signal in zip('AB',('SCL','SDA')):
+            require(result['plan']['ohms'][b][signal]==22000,'改错信号线')
+        require(min(row['margin'] for pair in result['verified'].values()
+                    for row in pair.values())>=.05,'未达到目标裕量')
+    # The second design uses a backwards connector. Straight wiring must fail.
+    case['facts']['wires']['B']=[1,2,3,4]
+    try:
+        bw.diagnose(case,rec,before,True)
+    except ValueError as exc:
+        require('线序冲突' in str(exc),'反向插座案例错误类型不符')
+    else:
+        raise ValueError('反向插座直通时未拒绝')
+    c=bw.load(EX/'lines/question.json')
+    d=bw.diagnose(c,rec,before,True)
+    r=d['result']
+    require(r['status']=='ASK' and not d['approval'],'未取得上界就改版')
+    reply=bw.load(root/'cap-reply.json')
+    require(reply['instructions']==clarify.protocol(r)[0] and
+            reply['request']==(EX/'lines/answer.txt').read_text('utf-8').strip(),'逐线回答不符')
+    clarify.update(c,r['question'],reply,'260')
+    require(c['facts']['cap_pf']['AB']==dict(SDA=[260,260],SCL=[250,250])
+            and bw.diagnose(c,rec,before,True)['result']['plan']==result['plan'],'更新范围不符')
+    print('Reversed socket + straight cable REJECT / AB.SDA 260 pF REPAIR')
+
+
 def main():
     before = revision('combined',*inputs('combined'))
     states = dict(single='PASS',combined='REPAIR',unknown='ASK',resolved='REPAIR',
@@ -164,6 +200,7 @@ def main():
         print('reply 290 pF')
         revision('resolved',updated,record)
     targets()
+    line_cases()
     print('Offline checks passed. No fresh editor or model runs.')
 
 

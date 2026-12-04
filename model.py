@@ -98,8 +98,11 @@ def extract(request, model, instructions=INSTRUCTION, shape=schema):
         path.write_text(json.dumps(shape), encoding='utf-8')
         cmd = [exe, 'exec', '--ephemeral', '--sandbox', 'read-only', '--skip-git-repo-check',
                '--model', model, '--output-schema', str(path), '--json', '-']
-        run = subprocess.run(cmd, cwd=d, input=instructions+request, capture_output=True,
-                             encoding='utf-8', errors='replace', timeout=240)
+        try:
+            run = subprocess.run(cmd, cwd=d, input=instructions+request, capture_output=True,
+                                 encoding='utf-8', errors='replace', timeout=240)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError('模型调用超时，未采用任何部分回复。请保留已完成的记录。') from None
     events = [json.loads(line) for line in run.stdout.splitlines() if line.strip()]
     if run.returncode or not any(e['type']=='turn.completed' for e in events):
         raise RuntimeError('Codex 未完成 / ' + run.stderr[-400:] + str(events[-1:])[:400])

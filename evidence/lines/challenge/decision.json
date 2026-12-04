@@ -1,0 +1,493 @@
+{
+  "request": "维护时有时只接 B，有时只接 A。生产时两块都要接，三种静态配置用同一套元件。允许单独换 A.R31、B.R31。A.R17 和 B.R17 不动，H 和两块板的跳帽也锁定。",
+  "source": "新建教学算例，3.3 V ±5%，400 kHz，每线电容为假设上界，外接主控及线缆无额外上拉。TMP102 SBOS397I 表 4-1、6-4。 教学预算拆分为主板每线 140 pF，A 的 SDA/SCL 为 100/10 pF，B 为 10/100 pF。 B 插座旋转 180 度。教学线束表指定 B 的线号完全反序，A 直连。",
+  "mode": "live",
+  "revision": {
+    "changes": [
+      "A.R31  4700 → 22000",
+      "B.R31  5600 → 22000"
+    ],
+    "verification": {
+      "candidate_count": 1,
+      "feasible_count": 1,
+      "baseline": {
+        "A": {
+          "SDA": {
+            "cap_pf": 240,
+            "req_ohms": 1320.0,
+            "current_ma": 2.6515151515151514,
+            "rise_ns": 271.1088864,
+            "max_cap_pf": 252.2971522928287,
+            "margin": 0.096303712,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 150,
+            "req_ohms": 2000.0,
+            "current_ma": 1.75,
+            "rise_ns": 256.7319,
+            "max_cap_pf": 166.51612051326694,
+            "margin": 0.144227,
+            "errors": []
+          }
+        },
+        "B": {
+          "SDA": {
+            "cap_pf": 150,
+            "req_ohms": 2000.0,
+            "current_ma": 1.75,
+            "rise_ns": 256.7319,
+            "max_cap_pf": 166.51612051326694,
+            "margin": 0.144227,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 240,
+            "req_ohms": 1320.0,
+            "current_ma": 2.6515151515151514,
+            "rise_ns": 271.1088864,
+            "max_cap_pf": 252.2971522928287,
+            "margin": 0.096303712,
+            "errors": []
+          }
+        },
+        "AB": {
+          "SDA": {
+            "cap_pf": 250,
+            "req_ohms": 1245.2830188679245,
+            "current_ma": 2.8106060606060606,
+            "rise_ns": 266.4198962264151,
+            "max_cap_pf": 267.4349814303984,
+            "margin": 0.06313131313131314,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 250,
+            "req_ohms": 1245.2830188679245,
+            "current_ma": 2.8106060606060606,
+            "rise_ns": 266.4198962264151,
+            "max_cap_pf": 267.4349814303984,
+            "margin": 0.06313131313131314,
+            "errors": []
+          }
+        }
+      },
+      "plan": {
+        "ohms": {
+          "H": {
+            "SDA": 2200,
+            "SCL": 2200
+          },
+          "A": {
+            "SDA": 3300,
+            "SCL": 22000
+          },
+          "B": {
+            "SDA": 22000,
+            "SCL": 3300
+          }
+        },
+        "addr": {
+          "A": 72,
+          "B": 73
+        },
+        "cost": 0
+      },
+      "verified": {
+        "A": {
+          "SDA": {
+            "cap_pf": 240,
+            "req_ohms": 1320.0,
+            "current_ma": 2.6515151515151514,
+            "rise_ns": 271.1088864,
+            "max_cap_pf": 252.2971522928287,
+            "margin": 0.096303712,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 150,
+            "req_ohms": 2000.0,
+            "current_ma": 1.75,
+            "rise_ns": 256.7319,
+            "max_cap_pf": 166.51612051326694,
+            "margin": 0.144227,
+            "errors": []
+          }
+        },
+        "B": {
+          "SDA": {
+            "cap_pf": 150,
+            "req_ohms": 2000.0,
+            "current_ma": 1.75,
+            "rise_ns": 256.7319,
+            "max_cap_pf": 166.51612051326694,
+            "margin": 0.144227,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 240,
+            "req_ohms": 1320.0,
+            "current_ma": 2.6515151515151514,
+            "rise_ns": 271.1088864,
+            "max_cap_pf": 252.2971522928287,
+            "margin": 0.096303712,
+            "errors": []
+          }
+        },
+        "AB": {
+          "SDA": {
+            "cap_pf": 250,
+            "req_ohms": 1245.2830188679245,
+            "current_ma": 2.8106060606060606,
+            "rise_ns": 266.4198962264151,
+            "max_cap_pf": 267.4349814303984,
+            "margin": 0.06313131313131314,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 250,
+            "req_ohms": 1245.2830188679245,
+            "current_ma": 2.8106060606060606,
+            "rise_ns": 266.4198962264151,
+            "max_cap_pf": 267.4349814303984,
+            "margin": 0.06313131313131314,
+            "errors": []
+          }
+        }
+      },
+      "question": null,
+      "conflict_states": [],
+      "status": "PASS"
+    }
+  },
+  "version": "4.1.123.e61f456f",
+  "approval": "de3e15ab1501a123f02e5c9e6bfd1f7c8f51e58965dd8fb7ccca95172121ee60",
+  "trace": {
+    "H": {
+      "nets": {
+        "V+": "3V3",
+        "GND": "GND",
+        "SDA": "SDA",
+        "SCL": "SCL"
+      },
+      "pullups": {
+        "SDA": "R1",
+        "SCL": "R2"
+      },
+      "ohms": {
+        "SDA": 2200,
+        "SCL": 2200
+      }
+    },
+    "A": {
+      "nets": {
+        "V+": "3V3",
+        "GND": "GND",
+        "SDA": "P_A",
+        "SCL": "Q_A"
+      },
+      "paths": {
+        "V+": "H.J1.1 (3V3) → A.J1.1 (3V3) → A.U1.5",
+        "GND": "H.J1.2 (GND) → A.J1.2 (GND) → A.U1.2",
+        "SDA": "H.J1.3 (SDA) → A.J1.3 (P_A) → A.U1.6",
+        "SCL": "H.J1.4 (SCL) → A.J1.4 (Q_A) → A.U1.1"
+      },
+      "strap": "12",
+      "addr": 72,
+      "pullups": {
+        "SDA": "R17",
+        "SCL": "R31"
+      },
+      "ohms": {
+        "SDA": 3300,
+        "SCL": 4700
+      }
+    },
+    "B": {
+      "nets": {
+        "V+": "3V3",
+        "GND": "GND",
+        "SDA": "P_B",
+        "SCL": "Q_B"
+      },
+      "paths": {
+        "V+": "H.J2.1 (3V3) → B.J1.4 (3V3) → B.U1.5",
+        "GND": "H.J2.2 (GND) → B.J1.3 (GND) → B.U1.2",
+        "SDA": "H.J2.3 (SDA) → B.J1.2 (P_B) → B.U1.6",
+        "SCL": "H.J2.4 (SCL) → B.J1.1 (Q_B) → B.U1.1"
+      },
+      "strap": "23",
+      "addr": 73,
+      "pullups": {
+        "SDA": "R31",
+        "SCL": "R17"
+      },
+      "ohms": {
+        "SDA": 5600,
+        "SCL": 3300
+      }
+    }
+  },
+  "spec": {
+    "lines": {
+      "SDA": {
+        "vmax": 3.465,
+        "tolerance": 0.01,
+        "budget_ma": 3,
+        "rise_ns": 300,
+        "min_margin": 0.05,
+        "states": {
+          "A": [
+            240,
+            240
+          ],
+          "B": [
+            150,
+            150
+          ],
+          "AB": [
+            250,
+            250
+          ]
+        },
+        "boards": {
+          "H": {
+            "ohms": 2200,
+            "choices": [
+              2200
+            ]
+          },
+          "A": {
+            "ohms": 3300,
+            "choices": [
+              3300
+            ],
+            "addr": 72,
+            "addresses": [
+              72
+            ]
+          },
+          "B": {
+            "ohms": 5600,
+            "choices": [
+              3300,
+              5600,
+              22000
+            ],
+            "addr": 73,
+            "addresses": [
+              73
+            ]
+          }
+        }
+      },
+      "SCL": {
+        "vmax": 3.465,
+        "tolerance": 0.01,
+        "budget_ma": 3,
+        "rise_ns": 300,
+        "min_margin": 0.05,
+        "states": {
+          "A": [
+            150,
+            150
+          ],
+          "B": [
+            240,
+            240
+          ],
+          "AB": [
+            250,
+            250
+          ]
+        },
+        "boards": {
+          "H": {
+            "ohms": 2200,
+            "choices": [
+              2200
+            ]
+          },
+          "A": {
+            "ohms": 4700,
+            "choices": [
+              3300,
+              4700,
+              22000
+            ],
+            "addr": 72,
+            "addresses": [
+              72
+            ]
+          },
+          "B": {
+            "ohms": 3300,
+            "choices": [
+              3300
+            ],
+            "addr": 73,
+            "addresses": [
+              73
+            ]
+          }
+        }
+      }
+    }
+  },
+  "result": {
+    "candidate_count": 9,
+    "feasible_count": 1,
+    "baseline": {
+      "A": {
+        "SDA": {
+          "cap_pf": 240,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 271.1088864,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.096303712,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 150,
+          "req_ohms": 1498.5507246376812,
+          "current_ma": 2.3355899419729207,
+          "rise_ns": 192.36288739130435,
+          "max_cap_pf": 222.236214998364,
+          "margin": 0.22147001934235977,
+          "errors": []
+        }
+      },
+      "B": {
+        "SDA": {
+          "cap_pf": 150,
+          "req_ohms": 1579.4871794871794,
+          "current_ma": 2.215909090909091,
+          "rise_ns": 202.7523723076923,
+          "max_cap_pf": 210.8483344161497,
+          "margin": 0.26136363636363635,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 240,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 271.1088864,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.096303712,
+          "errors": []
+        }
+      },
+      "AB": {
+        "SDA": {
+          "cap_pf": 250,
+          "req_ohms": 1068.208092485549,
+          "current_ma": 3.2765151515151514,
+          "rise_ns": 228.53591098265898,
+          "max_cap_pf": 311.76719533328117,
+          "margin": -0.09217171717171717,
+          "errors": [
+            "current"
+          ]
+        },
+        "SCL": {
+          "cap_pf": 250,
+          "req_ohms": 1030.5647840531562,
+          "current_ma": 3.3961960025789812,
+          "rise_ns": 220.48237923588042,
+          "max_cap_pf": 323.1550759154955,
+          "margin": -0.13206533419299377,
+          "errors": [
+            "current"
+          ]
+        }
+      }
+    },
+    "plan": {
+      "ohms": {
+        "H": {
+          "SDA": 2200,
+          "SCL": 2200
+        },
+        "A": {
+          "SDA": 3300,
+          "SCL": 22000
+        },
+        "B": {
+          "SDA": 22000,
+          "SCL": 3300
+        }
+      },
+      "addr": {
+        "A": 72,
+        "B": 73
+      },
+      "cost": 2
+    },
+    "verified": {
+      "A": {
+        "SDA": {
+          "cap_pf": 240,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 271.1088864,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.096303712,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 150,
+          "req_ohms": 2000.0,
+          "current_ma": 1.75,
+          "rise_ns": 256.7319,
+          "max_cap_pf": 166.51612051326694,
+          "margin": 0.144227,
+          "errors": []
+        }
+      },
+      "B": {
+        "SDA": {
+          "cap_pf": 150,
+          "req_ohms": 2000.0,
+          "current_ma": 1.75,
+          "rise_ns": 256.7319,
+          "max_cap_pf": 166.51612051326694,
+          "margin": 0.144227,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 240,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 271.1088864,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.096303712,
+          "errors": []
+        }
+      },
+      "AB": {
+        "SDA": {
+          "cap_pf": 250,
+          "req_ohms": 1245.2830188679245,
+          "current_ma": 2.8106060606060606,
+          "rise_ns": 266.4198962264151,
+          "max_cap_pf": 267.4349814303984,
+          "margin": 0.06313131313131314,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 250,
+          "req_ohms": 1245.2830188679245,
+          "current_ma": 2.8106060606060606,
+          "rise_ns": 266.4198962264151,
+          "max_cap_pf": 267.4349814303984,
+          "margin": 0.06313131313131314,
+          "errors": []
+        }
+      }
+    },
+    "question": null,
+    "conflict_states": [],
+    "status": "REPAIR"
+  }
+}

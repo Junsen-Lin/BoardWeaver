@@ -23,7 +23,11 @@ def main():
     for i,case in enumerate(cases,1):
         path = a.records/(str(i)+'.json')
         if a.model and not path.exists():
-            rec = model.extract(case['request'],a.model,model.LINE_INSTRUCTION,model.line_schema)
+            try:
+                rec = model.extract(case['request'],a.model,model.LINE_INSTRUCTION,model.line_schema)
+            except RuntimeError as exc:
+                print(f'{i} / {exc} 加 --resume 可继续，已完成的样本不重跑。', file=sys.stderr)
+                return 2
             with path.open('xb') as f:
                 f.write(json.dumps(rec,ensure_ascii=False,indent=2).encode())
         rec = json.loads(path.read_bytes())

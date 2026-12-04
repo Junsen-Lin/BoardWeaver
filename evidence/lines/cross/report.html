@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最少改动 2 个位号 | BoardWeaver</title><style>
+:root{color:#152d42;background:#e9eef1;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:32px 16px;font-size:15px;line-height:1.65}
+main{background:white;padding:28px 46px 34px;border-top:5px solid #15656b}
+header,.hero,.split{display:flex;justify-content:space-between;gap:24px;align-items:center}
+header{border-bottom:1px solid #ced9df;padding-bottom:14px;flex-wrap:wrap;gap:6px}
+small,p,footer,.sub{color:#486278;font-size:14px}p{margin:5px 0 10px}
+.hero{padding:28px 0 10px}.hero>div:first-child{max-width:535px}
+h1{line-height:1.3;font-size:clamp(24px,3.5vw,36px);margin:12px 0}
+h2{font-size:19px;margin:24px 0 6px}b,.num{font-variant-numeric:tabular-nums}
+.flag{padding:4px 10px;border-radius:4px;background:#e5f3ee;color:#006254;font-weight:bold}
+.wait{color:#865100;background:#fff2d3}.bad{color:#ae302a}.flag.bad{background:#ffede8}
+.good{color:#00695e}.bus{flex:0 0 325px;text-align:center}.branch{display:flex;align-items:center;justify-content:center}
+.chip{background:#165865;color:white;min-width:122px;border:1px solid #165865;border-radius:7px;padding:6px}
+.chip span{display:block;color:#c5e9e4;font-size:13px}
+.branches{display:grid;gap:12px}.link{position:relative;width:52px;height:2px;background:#bf8023}
+.two{background:linear-gradient(to right,#bf8023 51%,transparent 51%)}
+.two:after{content:'';position:absolute;inset:-35px 0 -35px 50%;border:2px solid #bf8023;border-right:0}
+.bus small{display:block;margin-top:8px}
+.box{background:#f2f6f8;padding:14px 18px;margin-top:12px;border-left:3px solid #30777e}
+.box p:last-child{margin-bottom:0}.split{align-items:start;margin-top:12px}.split>div{flex:1}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+td,th{padding:10px 12px;border-bottom:1px solid #dce4e9;text-align:left}
+th{background:#edf3f5;color:#334e64}td b{font-weight:600}
+details{margin-top:16px}summary{cursor:pointer;color:#245977;font-weight:bold;padding:5px 0}
+summary:focus-visible{outline:2px solid #1f7181}footer{border-top:1px solid #ced9df;margin-top:20px;padding-top:14px}
+main{overflow-wrap:anywhere}
+@media(max-width:780px){body{padding:0}main{padding:20px 15px}.hero,.split{display:block}
+.bus{margin-top:20px}.chip{min-width:110px}.link{width:38px}.split div+div{margin-top:10px}}
+@media print{body,main{padding:0;background:white}.chip,.chip span{color:#152d42}
+.hero,.split,.bus,table{break-inside:avoid}.scroll{overflow:visible}th,td{padding:6px}}
+</style></head><body><main>
+<header><b>BoardWeaver　多板 I²C 诊断</b><small>本次调用 EDA　4.1.123.e61f456f</small></header>
+<div class="hero"><div><span class="flag ">副本复验通过</span><h1>最少改动 2 个位号</h1>
+<p>需要支持 A 单接、B 单接和两板同接。只允许分别更换 A.R1、A.R2、B.R1、B.R2，主板及所有跳帽冻结。</p>按 SDA、SCL 和共用地址分别求解。逻辑上有 16 种组合，1 种覆盖全部电容上界。</div>
+<div class="bus"><div class="branch"><div class="chip"><b>主板 H</b>
+<span>2.2 kΩ / 2.2 kΩ</span></div><div class="link two"></div>
+<div class="branches"><div class="chip"><b>子板 A　0x48</b><span>3.3 kΩ / 3.3 kΩ</span></div><div class="chip"><b>子板 B　0x49</b><span>3.3 kΩ / 3.3 kΩ</span></div></div></div><small>原设计上拉按 SDA / SCL 排列　/　接口示意</small></div></div><p><b>最低相对裕量 5%</b>　每种装配的电流、上升时间都须满足。对应上限约为 2.85 mA、285 ns。</p><div class="box split"><div><b>原设计在电容上界下的表现</b><br>H+A SDA　<b class="good">满足约束</b><br>H+A SCL　<b class="good">满足约束</b><br>H+B SDA　<b class="good">满足约束</b><br>H+B SCL　<b class="good">满足约束</b><br>H+A+B SDA　<b class="bad">电流裕量不足</b><br>H+A+B SCL　<b class="bad">电流裕量不足</b></div><div><b>复验方案</b><br>A.R2 (SCL)　3.3 kΩ → 22 kΩ<br>B.R1 (SDA)　3.3 kΩ → 22 kΩ</div></div><details><summary>副本变更记录</summary>A.R2  3300 → 22000<br>B.R1  3300 → 22000</details><h2>逐项装配检查</h2><p>原设计 → 副本读回。按 SDA、SCL 各自的上拉和电容上界计算，共用一组地址。预算 3 mA，上升时间限值 300 ns。</p><div class="scroll"><table><thead><tr><th>装配</th><th>信号</th><th>电容 pF</th><th>并联阻值 Ω</th><th>电流 mA</th><th>上升时间 ns</th><th>相对裕量</th><th>结果</th></tr></thead><tbody><tr><td>H+A</td><td>SDA</td><td>240</td><td>1320.00 → 1320.00</td><td>2.65 → 2.65</td><td>271.11 → 271.11</td><td>9.63% → 9.63%</td><td><b class="good">满足约束</b> → <b class="good">满足约束</b></td></tr><tr><td>H+A</td><td>SCL</td><td>150</td><td>1320.00 → 2000.00</td><td>2.65 → 1.75</td><td>169.44 → 256.73</td><td>11.62% → 14.42%</td><td><b class="good">满足约束</b> → <b class="good">满足约束</b></td></tr><tr><td>H+B</td><td>SDA</td><td>150</td><td>1320.00 → 2000.00</td><td>2.65 → 1.75</td><td>169.44 → 256.73</td><td>11.62% → 14.42%</td><td><b class="good">满足约束</b> → <b class="good">满足约束</b></td></tr><tr><td>H+B</td><td>SCL</td><td>240</td><td>1320.00 → 1320.00</td><td>2.65 → 2.65</td><td>271.11 → 271.11</td><td>9.63% → 9.63%</td><td><b class="good">满足约束</b> → <b class="good">满足约束</b></td></tr><tr><td>H+A+B</td><td>SDA</td><td>250</td><td>942.86 → 1245.28</td><td>3.71 → 2.81</td><td>201.72 → 266.42</td><td>-23.74% → 6.31%</td><td><b class="bad">电流裕量不足</b> → <b class="good">满足约束</b></td></tr><tr><td>H+A+B</td><td>SCL</td><td>250</td><td>942.86 → 1245.28</td><td>3.71 → 2.81</td><td>201.72 → 266.42</td><td>-23.74% → 6.31%</td><td><b class="bad">电流裕量不足</b> → <b class="good">满足约束</b></td></tr></tbody></table></div><p>最差相对余量 6.31%。改动位号数相同时，优先选择最差余量最大的方案。</p><details><summary>查看主板插座到传感器的逐脚线序</summary><div class="scroll"><table><thead><tr><th>子板</th><th>信号</th><th>引脚与网络</th></tr></thead><tbody><tr><td>A</td><td>V+</td><td>H.J1.1 (3V3) → A.J1.1 (3V3) → A.U1.5</td></tr><tr><td>A</td><td>GND</td><td>H.J1.2 (GND) → A.J1.2 (GND) → A.U1.2</td></tr><tr><td>A</td><td>SDA</td><td>H.J1.3 (SDA) → A.J1.3 (SDA_A) → A.U1.6</td></tr><tr><td>A</td><td>SCL</td><td>H.J1.4 (SCL) → A.J1.4 (SCL_A) → A.U1.1</td></tr><tr><td>B</td><td>V+</td><td>H.J2.1 (3V3) → B.J1.1 (3V3) → B.U1.5</td></tr><tr><td>B</td><td>GND</td><td>H.J2.2 (GND) → B.J1.2 (GND) → B.U1.2</td></tr><tr><td>B</td><td>SDA</td><td>H.J2.3 (SDA) → B.J1.3 (SDA_B) → B.U1.6</td></tr><tr><td>B</td><td>SCL</td><td>H.J2.4 (SCL) → B.J1.4 (SCL_B) → B.U1.1</td></tr></tbody></table></div></details><footer><b>参数依据</b>　新建教学算例，3.3 V ±5%，400 kHz，每线电容为假设上界，外接主控及线缆无额外上拉。TMP102 SBOS397I 表 4-1、6-4。 教学预算拆分为主板每线 140 pF，A 的 SDA/SCL 为 100/10 pF，B 为 10/100 pF。<br>电源上限 3.465 V，电阻公差 ±1.00%。仅分析同域、无缓冲总线。表中为计算值，未验证实物通信。</footer></main></body></html>

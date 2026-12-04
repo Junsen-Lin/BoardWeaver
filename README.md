@@ -6,6 +6,27 @@ BoardWeaver 用嘉立创 EDA CLI 从主板 H 和子板 A、B 读取原理图与 
 
 #嘉立创EDA AI生态热身赛
 
+## 两根线负载不同，能不能少改几颗电阻？
+
+可以分别填写各装配的 SDA、SCL 电容上界，按位号授权改动。两根线和三种装配共用一对地址，同一跳帽只计一次。要求最少改动，并在同成本下优先保留更大的最差裕量。
+
+| 自建案例 | 变化 | 现场导出并读回的结果 |
+|---|---|---|
+| [交叉负载](evidence/lines/cross) | A 的 SDA、B 的 SCL 负载较重。同板两只上拉同值时，4 种组合全部无解 | 逐线的 16 种组合中仅 1 种可行。A.R2、B.R1 改为 22 kΩ |
+| [反向插座](evidence/lines/challenge) | 更换位号、网名、初始上拉和 B 插座方向。只允许改 A.R31 和 B.R31 | 两个同号位号分别控制 SCL 和 SDA。9 种组合中仅 1 种可行，其他器件及全部网络不变 |
+
+两套工程均经嘉立创 EDA 4.1.123 重新导出并复验，每套前后各核对 58 个引脚。按教学预算计算，最差裕量均为 **6.31%**，目标为 5%。两套工程共用生成器，未经实板验证。
+
+可先打开本地 [反向插座复验报告](evidence/lines/challenge/report.html)。以下命令只回放已公开的导出记录，演示“仅双接的 SDA 负载不确定”时如何追问。教学预算 D-7 及脚本确认内容均为示例。
+
+```sh
+python -X utf8 boardweaver.py examples/lines/question.json evidence/lines/challenge/model.json runs/q --boards examples/lines/boards --replay evidence/lines/challenge/before
+python -X utf8 clarify.py runs/q examples/lines/answer.txt runs/q-answer --record evidence/lines/cap-reply.json --confirm-pf 260
+python -X utf8 boardweaver.py runs/q-answer/case.json evidence/lines/challenge/model.json runs/q-plan --boards examples/lines/boards --replay evidence/lines/challenge/before
+```
+
+自建逐线案例参考 [输入文件](examples/lines/challenge.json)。每种装配的 `facts.cap_pf` 分别填写 `SDA`、`SCL` 的上界区间，`approved.resistors` 留空，`approved.refs` 列出可动的位号，`facts.dnp` 按位号列出未装件。对话入口可用 `python -X utf8 assistant.py examples/lines/question.json runs/lines-chat --boards examples/lines/boards --model gpt-6.2-sol`。
+
 ## 如果要求至少留出 5% 裕量
 
 在 `facts.min_margin` 填入人工确认的目标，例如 `0.05`。每种装配的每线电流和上升时间都必须达标。缺省为零，仍按原限值判断。
@@ -56,7 +77,7 @@ python -X utf8 clarify.py runs/ask examples/answer.txt runs/reply --record evide
 python -X utf8 boardweaver.py runs/reply/case.json evidence/model/unknown.json runs/answer --replay evidence/combined/before
 ```
 
-首条命令重算原有 7 个案例、上述两项目标裕量示例并核对改版副本。最后三条展示 ASK → REPAIR。回放只读已存网表，不能授权写入。输出目录中 `decision.json` 保存机器可读的证据。
+首条命令重算原有 7 个案例、目标裕量和逐线案例，核对改版副本。最后三条展示 ASK → REPAIR。回放只读已存网表，不能授权写入。输出目录中 `decision.json` 保存机器可读的证据。
 
 ## 和 Agent 对话
 
@@ -67,8 +88,8 @@ python -X utf8 assistant.py examples/cases/unknown.json runs/chat --model gpt-6.
 ```
 
 1. 核实外部参数。可以沿用样例需求或写新的中文指令。仅需求和追问内容交给模型，工程、网表和预置答案不放入提示词。不要输入敏感数据。
-2. 对照模型引用确认接法和权限。没有依据时停止。程序核对原生工程并返回诊断。
-3. 遇到 ASK，输入有来源的上界并核实单位。单次读数和典型值不足以确认上界。
+2. 原需求以独立核对过的 `approved` 为准。输入新需求时，分别填写接法和两类权限。查看排除单接 A、单接 B 或双接 AB 的后果，逐项确认。未接子板的线束缺项不阻塞本次求解，其内部结构仍需通过检查。
+3. 遇到 ASK，按提示写出来源、装配、适用线别和总电容上界。单次读数和典型值不足以确认上界。后续追问复用本次导出，每步校验源文件哈希。
 4. 遇到 REPAIR，先看报告。只在同意时输入完整方案摘要执行改版。跳帽和不装电阻落在装配表，不会凭空修改导线。执行前再做一次现场导出。源文件、任务或方案变更会使原摘要失效。
 
 也可让宿主读取 [Agent Skill](skills/boardweaver/SKILL.md)。没有编辑器时给对话命令加 `--replay evidence/combined/before`，仍会调用模型，但不会写改版。
@@ -86,7 +107,7 @@ python -X utf8 boardweaver.py examples/cases/combined.json runs/model.json runs/
 ## 适用边界
 
 - 首版支持示例所示的直连、同电压域 I²C 结构。H 是接口转接板。外部主控的引脚角色和驱动能力需单独核实。H.J3 为电源、地、SDA、SCL，H.J1 和 H.J2 分别接 A、B 的 J1。线束数组按主板针号列出子板针号。电阻从网络定位，不要求跨板网名相同。
-- 子板用 TMP102AIDRLR，JP1 连接 1–2 / 2–3 对应 0x48 / 0x49。每板 SDA、SCL 上拉同值，装配表列出成对未装的板。自定义设计应逐项检查 [样例字段](examples/cases/combined.json)。
+- 子板用 TMP102AIDRLR，JP1 连接 1–2 / 2–3 对应 0x48 / 0x49。[成对模式](examples/cases/combined.json)要求同板两线上拉同值。[逐线模式](examples/lines/cross.json)分别授权各位号。两种模式不可混用。逐线模式不支持跨位号联动限制或备料数量限制。
 - 工程限完整的四文件、单板、单图页结构。要求明确的器件值、独立器件模板和全部联网的引脚。未知元件、连接冲突、格式或设计规则失败均停止。不能处理任意拓扑、缓冲器、多电压域或热插拔。
 - 判定只涉及地址、上拉电流预算和一阶 RC 上升时间。未覆盖漏电、分布参数、时钟波形、固件或通信可靠性。没有授权不得修改原设计。用户自有图纸和模型记录可能含个人信息，发布前须自行检查。
 
