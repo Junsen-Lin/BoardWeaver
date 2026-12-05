@@ -6,6 +6,26 @@ BoardWeaver 用嘉立创 EDA CLI 从主板 H 和子板 A、B 读取原理图与 
 
 #嘉立创EDA AI生态热身赛
 
+[播放 2 分 55 秒中文演示](https://junsen-lin.github.io/BoardWeaver/) · [下载视频](https://github.com/Junsen-Lin/BoardWeaver/raw/refs/heads/main/docs/BoardWeaver.mp4) · [验收方法与证据](ACCEPTANCE.md)
+
+## 三个可独立运行的案例
+
+安装 Python 3.8 或更高版本，下载并解压仓库 ZIP，在含 `boardweaver.py` 的目录打开终端。以下命令只用标准库，读取已保存的 OpenAI 输出与 EDA 导出文件，不调用模型或修改工程。再次运行时请换一个输出目录。离线看视频可打开 `docs/index.html`。
+
+```sh
+python -X utf8 boardweaver.py examples/cases/single.json evidence/model/single.json runs/demo-single --replay evidence/combined/before
+python -X utf8 boardweaver.py examples/lines/cross.json evidence/lines/cross/model.json runs/demo-cross --replay evidence/lines/cross/before
+python -X utf8 boardweaver.py examples/cases/reversed.json evidence/model/reversed.json runs/demo-reversed --replay evidence/combined/before
+```
+
+| 案例 | 预期输出 |
+|---|---|
+| 只要求单接 | `PASS`，改动 0 个位号 |
+| 交叉负载 | `REPAIR`，改动 2 个位号。A 的 SCL、B 的 SDA 均为 22 kΩ |
+| 信号线接反 | 退出码 1，指出 H.J2.3 的 SDA 误接 B.J1.4 的 SCL，拒绝改版 |
+
+要使用自己的中文需求并现场调用模型，见[和 Agent 对话](#和-agent-对话)。
+
 ## 两根线负载不同，能不能少改几颗电阻？
 
 可以分别填写各装配的 SDA、SCL 电容上界，按位号授权改动。两根线和三种装配共用一对地址，同一跳帽只计一次。要求最少改动，并在同成本下优先保留更大的最差裕量。
