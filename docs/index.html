@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoardWeaver 多板接口改版助手 · 中文演示</title>
+<style>
+body{margin:auto;padding:22px 5vw;max-width:1100px;font:16px/1.65 system-ui,sans-serif;background:#f6f6ef;color:#132c3d}
+header,nav{display:flex;gap:.6em 1.4em;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid #abc4bd}
+h1{font-size:clamp(21px,3vw,34px);margin:.5em 0}
+a,strong{color:#00665d}video{display:block;width:100%;max-height:64vh;background:#102636;aspect-ratio:16/9}
+button{font:inherit;border:1px solid #abc4bd;background:white;color:#00574e;padding:.25em .65em;cursor:pointer}
+button:hover,button:focus{background:#dbf0e9}nav{margin-top:1em;gap:.5em}
+</style>
+<main>
+<header><strong>#嘉立创EDA AI生态热身赛</strong><span>AI Agent · OpenAI · 02:55 · 中文配音及字幕</span></header>
+<h1>BoardWeaver 多板接口改版助手</h1>
+<video controls playsinline preload="metadata" poster="cover.png" src="BoardWeaver.mp4" aria-label="BoardWeaver 中文演示"></video>
+<nav aria-label="视频章节">
+<button data-start="0">00:00 三板装配</button>
+<button data-start="48.48">00:48 追问负载</button>
+<button data-start="86.96">01:27 无解与错接</button>
+<button data-start="116.56">01:57 工程复验</button>
+<button data-start="153.52">02:34 离线复现</button>
+</nav>
+<p>单接都能用，双接为什么会超限？演示如何从中文需求和嘉立创 EDA 网表定位两只上拉电阻。前半段回放 260 pF 的问答与计算，后半段展示 250 pF 工程副本的实际读回结果。6.31% 是教学预算下的计算裕量，尚未实测。</p>
+<p><a href="BoardWeaver.mp4" download>下载 MP4</a> · <a href="https://github.com/Junsen-Lin/BoardWeaver">源码与运行命令</a> · <a href="https://github.com/Junsen-Lin/BoardWeaver/blob/main/ACCEPTANCE.md">验收记录</a></p>
+</main>
+<script>
+const video = document.querySelector('video');
+for (const button of document.querySelectorAll('button')) {
+  button.onclick = () => {
+    video.currentTime = Number(button.dataset.start);
+    video.play();
+  };
+}
+</script>
+</html>
