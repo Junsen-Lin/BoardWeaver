@@ -1,0 +1,18 @@
+{
+  "original_format": "EAGLE 9.5.0",
+  "mode": "HALF_OFFLINE",
+  "method": "SYS_FileManager.importProjectByProjectFile",
+  "fileType": "EAGLE",
+  "saveTo": "Offline Client Local Path",
+  "format": "eprj3",
+  "ready_session": true,
+  "import_return": {
+    "created": false,
+    "returnType": "undefined",
+    "inputName": "SparkFun_TMP102_Qwiic.zip",
+    "inputBytes": 183322
+  },
+  "session_closed": true,
+  "outputs": [],
+  "source_hashes_unchanged": true
+}
