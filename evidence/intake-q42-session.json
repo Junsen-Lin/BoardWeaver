@@ -1,0 +1,86 @@
+{
+  "case": "BW-Q42",
+  "tested_commit": "8951ade3ed6b563e2378f7203eda3ac3f7558bfb",
+  "release_zip_sha256": "6f9bdc6d03ef8d0e6fbc6b132ccd3afc88c8236c1d61afb9a77a7bc763c5b47b",
+  "golden_json_sha256": "c26e2b787558e520a4face06a9119cb7b4f9e932ba81f3db316eb805b0b9f6e1",
+  "events_jsonl_sha256": "b59998efa75d142e4ca468b9ad0d84d4847f1ea9b4acd6cdea5bfa56c7239a3b",
+  "operator_report_sha256": "31f64b513b312604873b820a78f9869e8dd4e4b63f533c5252fb666773a308c5",
+  "normal_stdout_sha256": "1246c32360b613c0ef9f8c1776501ffc47acc550a187e5510ca67c3c0338cd5e",
+  "normal_stdout": "REPAIR 建议方案，最少改动 2 个位号\r\nA.R2 (SCL)　3.3 kΩ → 27 kΩ\r\nB.R1 (SDA)　3.3 kΩ → 27 kΩ\r\n最差裕量 7.30%（按电容上界计算，H+A+B SDA、H+A+B SCL）\r\n方案摘要 e146f14e6714e7a73bc50f167825df49abca95045292d6669831b791d51e81df\r\n",
+  "first_exit_codes": {
+    "order": [
+      "init",
+      "check",
+      "diagnose"
+    ],
+    "tickets": {
+      "normal": [
+        0,
+        0,
+        0
+      ],
+      "miswired": [
+        0,
+        2,
+        1
+      ],
+      "unknown": [
+        0,
+        0,
+        0
+      ],
+      "incomplete": [
+        0,
+        2,
+        1
+      ]
+    }
+  },
+  "normal_event_lines": {
+    "stdout": 18,
+    "written_review": 20,
+    "first_html_read": 26,
+    "first_decision_read": 28
+  },
+  "wire_confirmation": {
+    "verbatim_request": "据教学接线图 Q42-WR7 的归档复核记录，H.CN27.1 与 B.J39.3 相连。",
+    "manual_confirmation": "B 1 3",
+    "confirm_exit": 0,
+    "recheck_exit": 0,
+    "recompute_exit": 0,
+    "protocol_confirm_recompute_event_lines": [
+      31,
+      33,
+      35
+    ],
+    "evidence": "逐字匹配移交原句、首次宿主 request、确认 reply 和更新工单来源；重算工单与该确认输出相同。"
+  },
+  "source_access_review": {
+    "event_lines": {
+      "documentation_and_input": [
+        6,
+        10,
+        11,
+        12,
+        16,
+        22
+      ],
+      "help_and_hashing": 14,
+      "public_protocol": 31
+    },
+    "command_events": 19,
+    "file_change_events": 0,
+    "inspected_operator_scripts": 7,
+    "observed": "已核对全部命令及执行的包装脚本。使用 README、INTAKE、ACCEPTANCE、CLI 帮助、公开授权记录和 clarify.protocol。未见主动打开或检索产品源码。丁单异常回溯自动显示了实现片段；完整性核查逐文件计算哈希。"
+  },
+  "golden_checks": [
+    "normal",
+    "wrong",
+    "unknown",
+    "resolved",
+    "invalid"
+  ],
+  "changed_files": 0,
+  "files_checked": 481,
+  "scope": "同一教学题的全新会话，使用已存 EDA 导出。结论限于可观察的命令、回收材料与给定预算，未测实板。"
+}
