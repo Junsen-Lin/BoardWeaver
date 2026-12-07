@@ -61,6 +61,9 @@ def run_cases():
                 require(d['result']['status'] == expected and d['revision'] is None,
                         '决策与案例预期不符')
                 require(bool(d['approval']) == (name == 'mapped'), '未确认的线序不能批准改版')
+                if name == 'mapped':
+                    displayed = [line.split()[0] for line in p.stdout.splitlines() if ' → ' in line]
+                    require(displayed == changes, '终端建议的位号与 EDA 副本读回记录不符')
                 if name == 'unknown':
                     q = d['result']['question']
                     require(q['candidate_count'] == 2 and 'H.CN3.1' in q['text']

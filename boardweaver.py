@@ -190,13 +190,7 @@ def main():
         save(stage/'decision.json',data)
         (stage/'report.html').write_bytes(report.render(data).encode())
         stage.rename(out)
-    status=data['result']['status']
-    if status in ('ASK_WIRE','BLOCKED'):
-        print(status,data['wiring']['text'])
-    elif status=='UNSAT':
-        print(status,data['result']['constraints']['text'])
-    else:
-        print(status,data['result']['question']['text'] if status=='ASK' else data['result']['plan'])
+    print(report.terminal_summary(data))
     if a.approve:
         print('复验 PASS')
     elif data['approval']:

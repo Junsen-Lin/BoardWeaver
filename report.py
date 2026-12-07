@@ -48,28 +48,63 @@ def group(state):
 def resistor(r):
     if isinstance(r,dict):
         return ' / '.join(resistor(r[k]) for k in ('SDA','SCL'))
-    return f'{r/1000:g} kΩ' if r else '不装'
+    return f'{r/1000:g} kΩ' if r else '未装 (DNP)'
 
 
 def strap(addr):
     return {72:'1–2', 73:'2–3'}[addr] + f' (0x{addr:02X})'
 
 
-def changes(trace, plan):
+def change_lines(trace, plan):
     lines = []
     for b, r in plan['ohms'].items():
         old = trace[b]
-        if isinstance(r,dict):
-            for role,value in r.items():
-                prev = old['ohms'][role]
-                if value!=prev:
-                    lines.append(f"{b}.{old['pullups'][role]} ({role})　{resistor(prev)} → {resistor(value)}")
-        elif old['ohms'] != r:
-            refs = '、'.join(b+'.'+ref for ref in old['pullups'].values())
-            lines.append(f"{refs}　{resistor(old['ohms'])} → {resistor(r)}")
+        for role, ref in old['pullups'].items():
+            prev, value = (old['ohms'][role], r[role]) if isinstance(r,dict) else (old['ohms'], r)
+            if value != prev:
+                lines.append(f"{b}.{ref} ({role})　{resistor(prev)} → {resistor(value)}")
         if b != 'H' and old['addr'] != plan['addr'][b]:
-            lines.append(f"{b}.{old.get('jumper','JP1')}　{strap(old['addr'])} → {strap(plan['addr'][b])}")
-    return '<br>'.join(map(esc, lines)) or '维持原装配'
+            lines.append(f"{b}.{old.get('jumper','JP1')} (跳帽)　{strap(old['addr'])} → {strap(plan['addr'][b])}")
+    return lines
+
+
+def changes(trace, plan):
+    return '<br>'.join(map(esc, change_lines(trace,plan))) or '维持原装配'
+
+
+def flatten(items, separate):
+    return {(s,k):v for s,row in items.items()
+            for k,v in (row.items() if separate else [('',row)])}
+
+
+def plan_rows(data):
+    rev = data['revision']
+    rows = rev['verification']['baseline'] if rev else data['result']['verified']
+    return flatten(rows, 'lines' in data['spec'])
+
+
+def margin_summary(rows):
+    worst = min(row['margin'] for row in rows.values())
+    limiting = ['+'.join('H'+state) + (' '+role if role else '')
+                for (state,role),row in rows.items() if row['margin'] == worst]
+    return f"最差裕量 {worst:.2%}（按电容上界计算，{'、'.join(limiting)}）"
+
+
+def terminal_summary(data):
+    result = data['result']
+    status = result['status']
+    if status in ('ASK_WIRE','BLOCKED'):
+        return status+' '+data['wiring']['text']
+    if status == 'ASK':
+        return status+' '+result['question']['text']
+    if status == 'UNSAT':
+        return status+' '+result['constraints']['text']
+    plan = result['plan']
+    label = '原装配通过' if status == 'PASS' else '建议方案'
+    if data['revision']:
+        label = '副本改版'
+    title = f"{status} {label}，最少改动 {plan['cost']} 个位号"
+    return '\n'.join([title, *change_lines(data['trace'],plan), margin_summary(plan_rows(data))])
 
 
 def table(head, rows):
@@ -112,10 +147,7 @@ def render(data):
     if separate:
         spec = spec['lines']['SDA']  # Shared budgets and assembly names.
     target = spec.get('min_margin',0)
-    def flatten(items):
-        return {(s,k):v for s,row in items.items()
-                for k,v in (row.items() if separate else [('',row)])}
-    baseline = flatten(r['baseline'])
+    baseline = flatten(r['baseline'],separate)
     checked = rev and rev['verification']['status'] == 'PASS'
     flag, tone, title = {
         'PASS': ('原装配通过', '', '无需改动'),
@@ -217,9 +249,7 @@ def render(data):
         if rev:
             html.append('<details><summary>副本变更记录</summary>'+'<br>'.join(map(esc,rev['changes']))+'</details>')
 
-    after = rev['verification']['baseline'] if rev else r['verified'] if status=='REPAIR' else None
-    if after:
-        after = flatten(after)
+    after = plan_rows(data) if rev or status=='REPAIR' else None
     comparison = ('原设计 → '+('副本读回' if rev else '建议方案')) if after else '原设计'
     method = '按 SDA、SCL 各自的上拉和电容上界计算，共用一组地址' if separate else 'SDA、SCL 上拉对称，按每线电容上界计算'
     html.append(f'<h2>逐项装配检查</h2><p>{comparison}。{method}。'
@@ -236,8 +266,7 @@ def render(data):
     head = ['装配'] + (['信号'] if separate else []) + ['电容 pF','并联阻值 Ω','电流 mA','上升时间 ns']
     html.append(table(head+(['相对裕量'] if separate else [])+['结果'], rows))
     if plan and (not rev or checked):
-        slack = min(v['margin'] for v in (after or baseline).values())
-        html.append(f'<p>最差相对余量 {slack:.2%}。改动位号数相同时，优先选择最差余量最大的方案。</p>')
+        html.append(f'<p>{esc(margin_summary(after or baseline))}。改动位号数相同时，优先选择最差余量最大的方案。</p>')
     html.append('<details><summary>查看主板插座到传感器的逐脚线序</summary>')
     rows = [[b,esc(role),esc(path)] for b in active for role,path in trace[b]['paths'].items()]
     html.append(table(['子板','信号','引脚与网络'], rows)+'</details>')

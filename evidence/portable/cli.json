@@ -2,7 +2,7 @@
   "mapped": {
     "command": "python -X utf8 boardweaver.py examples/portable/mapped.json evidence/portable/model.json runs/portable-mapped --boards examples/portable/boards --replay evidence/portable/before",
     "exit_code": 0,
-    "stdout": "REPAIR {'ohms': {'H': {'SDA': 2200, 'SCL': 2200}, 'A': {'SDA': 3300, 'SCL': 22000}, 'B': {'SDA': 22000, 'SCL': 3300}}, 'addr': {'A': 72, 'B': 73}, 'cost': 2}\n方案摘要 e0635e043a38a9a0d3957cdc9fa13c73a63c81ff4532e9793620d4fb18ef6f3d",
+    "stdout": "REPAIR 建议方案，最少改动 2 个位号\nA.R1 (SCL)　3.3 kΩ → 22 kΩ\nB.R2 (SDA)　3.3 kΩ → 22 kΩ\n最差裕量 6.31%（按电容上界计算，H+A+B SDA、H+A+B SCL）\n方案摘要 e0635e043a38a9a0d3957cdc9fa13c73a63c81ff4532e9793620d4fb18ef6f3d",
     "stderr": "",
     "produced_boards": false
   },
