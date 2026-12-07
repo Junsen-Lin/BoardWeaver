@@ -77,6 +77,8 @@ def check_fields(case):
             blanks(value, 'approved.'+key)
     facts = required(case.get('facts'), 'facts',
                      ('vmax', 'tolerance', 'budget_ma', 'rise_ns', 'stock', 'cap_pf', 'wires', 'straps', 'dnp', 'source'))
+    if facts.get('bijective') is not None and type(facts['bijective']) is not bool:
+        problems.append('facts.bijective 须为整单的 JSON 布尔值 true 或 false；请核对两条线束的记录')
     for key, value in facts.items():
         if key != 'wires':
             blanks(value, 'facts.'+key)

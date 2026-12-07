@@ -86,10 +86,16 @@ def update_wire(case,question,record,confirmed):
     tokens=list(re.finditer(rf'(?<![a-zA-Z0-9_.-])[A-Z]\.{REF_PATTERN}\.\d+(?![a-zA-Z0-9_-]|\.\d)',answer))
     require(len(tokens)==2 and {m.group() for m in tokens}==ends,
             '引文须含本次连接的两个完整引脚标识')
-    _evidence(answer,value,tokens[0].start(),tokens[-1].end(),wire=True)
     link=answer[tokens[0].end():tokens[1].start()].strip()
-    require(link in ('接到','连接到','连至','→'),
-            '请单独记录核实依据和实际连接，用“接到”连接两端脚号。有疑问或故障时停止。')
+    end=tokens[1].end()
+    if link in ('与','和','同'):
+        predicate=re.match(r'\s*(?:已)?(?:相连|连接|连通|导通)(?=$|[\s，,。；;：:（）()])',answer[end:])
+        require(predicate,'请核实两端确已相连，存疑或故障的记录不能确认线束')
+        end+=predicate.end()
+    else:
+        require(link in ('接到','接至','连接到','连接至','连到','连至','→'),
+                '请摘录明确的两端连接，例如“主板脚接到子板脚”或“两脚相连”，并保留核实依据')
+    _evidence(answer,value,tokens[0].start(),end,wire=True)
     require(confirmed.split()==[board,pin,dest],'模型与人工确认的线束或脚号不符')
     facts=case['facts']
     wire=facts['wires'][board]

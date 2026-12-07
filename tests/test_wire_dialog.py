@@ -97,6 +97,23 @@ class WireDialogueTests(unittest.TestCase):
             self.assertEqual(good.returncode, 0, good.stderr)
             self.assertEqual(load(out/'case.json')['facts']['wires']['A'], [1,2,3,None])
 
+    def test_connection_predicate_belongs_to_the_quoted_evidence(self):
+        basis = '装配通断复核表 T9'
+        for subject in ('H.J1.3 与 A.J1.3', 'A.J1.3 和 H.J1.3'):
+            for predicate in ('相连', '已导通'):
+                quote = f'{subject} {predicate}'
+                answer = f'据{basis}，{quote}。'
+                case = deepcopy(self.case)
+                clarify.update_wire(case, self.q, self.record(answer,basis=basis,quote=quote), 'A 3 3')
+                self.assertEqual(case['facts']['wires']['A'][2], 3)
+                with self.assertRaises(ValueError):
+                    clarify.update_wire(self.case, self.q, self.record(answer,basis=basis,quote=subject), 'A 3 3')
+        for tail in ('可能相连', '尚未导通', '相连是设计目标', '相连，但检测发现断路'):
+            quote = 'H.J1.3 与 A.J1.3 '+tail
+            answer = f'据{basis}，{quote}。'
+            with self.subTest(tail=tail), self.assertRaises(ValueError):
+                clarify.update_wire(self.case, self.q, self.record(answer,basis=basis,quote=quote), 'A 3 3')
+
     def test_wire_then_capacitance_in_replay(self):
         rec = load(ROOT/'evidence/model/unknown.json')
         cap = load(ROOT/'evidence/reply/reply.json')

@@ -56,7 +56,9 @@ class IntakeTests(unittest.TestCase):
     def test_refuses_invalid_facts_and_unconfirmed_wire_evidence(self):
         with TemporaryDirectory() as folder:
             path = Path(folder)/'case.json'
-            for field, value, message in [('bijective', False, 'BLOCKED'), ('straps', {'A': '1'}, 'facts.straps.A'),
+            for field, value, message in [('bijective', False, 'BLOCKED'),
+                                          ('bijective', {'A':True, 'B':True}, '整单的 JSON 布尔值'),
+                                          ('straps', {'A': '1'}, 'facts.straps.A'),
                                           ('budget_ma', '3', 'facts.budget_ma'), ('vmax', None, 'facts.vmax'),
                                           ('cap_pf', {'A':{'SCL':[230,200]}}, 'facts.cap_pf.A.SCL'),
                                           ('cap_pf', [], 'facts.cap_pf'),

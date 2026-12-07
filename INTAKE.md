@@ -48,7 +48,7 @@ python -X utf8 boardweaver.py my-case.json my-intent.json runs/my-plan --boards 
 | `PASS` | 当前装配已满足工单目标，改动数为零。 |
 | `REPAIR` | 核对终端给出的每个位号、原值和新值、最差计算裕量，以及保存的方案摘要。需要改原生工程副本时按[复验流程](ACCEPTANCE.md)操作。 |
 
-例如线束追问后，原始凭据可以是“根据线束核查记录 W-1，H.CN3.1 接到 A.X2.3”，也可以是“线束核查记录 W-1 显示：H.CN3.1 接到 A.X2.3”。保存核查原文，分别摘录其中的依据名称和连接结论。工程师确认后可执行以下命令，用本次问题的板号、主板脚号、子板脚号替换示例的三个值。电容追问相应使用 `--confirm-pf` 和人工确认的上界。
+例如线束追问后，原始凭据可以是“根据线束核查记录 W-1，H.CN3.1 接到 A.X2.3”，也可以是“线束核查记录 W-1 显示：H.CN3.1 与 A.X2.3 相连”。保存核查原文，分别摘录完整的来源名称及连接结论，结论要包含两端脚号和“相连”等表明已连接的词。工程师确认后可执行以下命令，用本次问题的板号、主板脚号、子板脚号替换示例的三个值。电容追问相应使用 `--confirm-pf` 和人工确认的上界。
 
 ```sh
 python -X utf8 clarify.py runs/my-plan wire-answer.txt runs/my-answer --model gpt-6.2-sol --confirm-wire "A 1 3"
