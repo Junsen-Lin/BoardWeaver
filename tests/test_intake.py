@@ -1,5 +1,7 @@
 import io
 import json
+import subprocess
+import sys
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -82,6 +84,21 @@ class IntakeTests(unittest.TestCase):
         code, text = self.run_cli(*args, EVIDENCE/'before')
         self.assertEqual(code, 2, text)
         self.assertIn('检查记录不符', text)
+
+    def test_direct_cli_reports_missing_current_budget(self):
+        with TemporaryDirectory() as folder:
+            path, out = Path(folder)/'case.json', Path(folder)/'decision'
+            case = json.loads((EXAMPLE/'mapped.json').read_bytes())
+            case['facts']['budget_ma'] = None
+            path.write_text(json.dumps(case), encoding='utf-8')
+            result = subprocess.run([sys.executable, '-X', 'utf8', str(ROOT/'boardweaver.py'),
+                                     str(path), str(EVIDENCE/'model.json'), str(out),
+                                     '--boards', str(EXAMPLE/'boards'), '--replay', str(EVIDENCE/'before')],
+                                    capture_output=True, encoding='utf-8')
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('facts.budget_ma', result.stderr)
+            self.assertNotIn('Traceback', result.stderr)
+            self.assertFalse(out.exists())
 
     def test_missing_target_capacitance_precedes_wire_question(self):
         with TemporaryDirectory() as folder:

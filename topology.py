@@ -68,6 +68,8 @@ def _trace(reports, facts, partial, active):
             '电气约束或来源字段不完整')
     require(facts.get('bijective', True) is True, '无法确认线束一一对应且无开路、短路')
     require(isinstance(facts['source'],str) and facts['source'].strip(), '请提供外部参数依据')
+    for key in ('vmax','budget_ma','rise_ns'):
+        require(type(facts[key]) in (int,float), 'facts.'+key+' 须填写有依据的数值')
     require(1.4 <= facts['vmax'] <= 3.6 and 0 < facts['budget_ma'] <= 3
             and 0 < facts['rise_ns'] <= 300, '超出首版 TMP102 Fast-mode 模型边界')
     require(isinstance(facts['wires'],dict) and set(active)<=set(facts['wires'])<=set('AB')
