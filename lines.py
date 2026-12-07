@@ -135,7 +135,7 @@ def explain(spec, task, mapped, stock):
     active = sorted(set(''.join(a['states'])))
     boards = a['boards']
     if any(v not in STRAPS.values() for j in 'AB' for v in boards[j]['addresses']):
-        raise ValueError('JP1 只支持 0x48 和 0x49')
+        raise ValueError('地址跳帽只支持 0x48 和 0x49')
     options = [STRAPS.values() if j in active else [boards[j]['addr']] for j in 'AB']
     def rank(pair):
         return (sum(v not in boards[j]['addresses'] for j,v in zip('AB',pair)),
@@ -143,7 +143,7 @@ def explain(spec, task, mapped, stock):
     missing, addr_cost, pair = min(rank(p) for p in product(*options)
                                    if 'AB' not in a['states'] or p[0]!=p[1])
     addr = dict(zip('AB',pair))
-    unlock = [j+'.JP1' for j in 'AB' if addr[j] not in boards[j]['addresses']]
+    unlock = [j+'.'+mapped[j].get('jumper','JP1') for j in 'AB' if addr[j] not in boards[j]['addresses']]
     plans, proofs, limit = {}, {}, None
     for k in LINES:
         line = _fixed(spec['lines'][k],addr)

@@ -8,7 +8,7 @@ import sys
 import clarify
 import model
 from boardweaver import load, save, read_boards, scope_review
-from topology import per_line
+from topology import per_line, wire_connectors
 
 
 def confirm_task(case, request, task, boards, out, replay):
@@ -79,8 +79,8 @@ def talk(case, boards, out, provider_model, replay):
             q=result['question']
             wire=result['status']=='ASK_WIRE'
             if wire:
-                jack='J1' if q['board']=='A' else 'J2'
-                hint=f"给出依据和已核实的连接，格式为 H.{jack}.{q['pin']} 接到 {q['board']}.J1.脚号"
+                host, child = wire_connectors(case['facts'],q['board'])
+                hint=f"给出依据和已核实的连接，格式为 H.{host}.{q['pin']} 接到 {q['board']}.{child}.脚号"
             else:
                 subject=q['state']+' 装配时 '+q.get('line','每线')
                 hint=f'请按“根据预算表编号，{subject}总电容上界为 数值 pF”填写实际依据及上界'

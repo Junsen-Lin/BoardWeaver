@@ -6,7 +6,7 @@ from solver import _check, _plans, solve
 from topology import STRAPS
 
 
-def explain(spec, stock):
+def explain(spec, stock, mapped=None):
     """Minimize newly required permissions, then designator count and worst load."""
     if solve(spec)['status'] != 'UNSAT':
         return None
@@ -17,7 +17,7 @@ def explain(spec, stock):
     for b in 'AB':
         board = old[b]
         if any(addr not in STRAPS.values() for addr in board['addresses']):
-            raise ValueError('JP1 只支持 0x48 和 0x49')
+            raise ValueError('地址跳帽只支持 0x48 和 0x49')
         boards[b] = dict(board, choices=sorted(set(stock) | {board['ohms']}),
                          addresses=list(STRAPS.values()))
     count = prod(len(boards[b]['choices']) * len(boards[b]['addresses']) for b in 'AB')
@@ -35,7 +35,8 @@ def explain(spec, stock):
             if plan['ohms'][b] not in old[b]['choices']:
                 unlock.append(b+'.pullups')
             if plan['addr'][b] not in old[b]['addresses']:
-                unlock.append(b+'.JP1')
+                jumper = mapped[b].get('jumper','JP1') if mapped else 'JP1'
+                unlock.append(b+'.'+jumper)
         key = len(unlock), plan['cost'], -min(row['margin'] for row in rows)
         if rank is None or key < rank:
             best, rank = dict(unlock=unlock, plan=plan), key

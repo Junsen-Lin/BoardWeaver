@@ -92,7 +92,7 @@ def diagnose(case, record, reports, replay):
     if result['status']=='UNSAT' and 'lines' in spec:
         result.update(lines.explain(spec,task,mapped,facts['stock']))
     elif result['status']=='UNSAT':
-        result['hypothetical'] = explain(spec, facts['stock'])
+        result['hypothetical'] = explain(spec, facts['stock'], mapped)
         result['constraints'] = constraints(spec, task, result['hypothetical'])
     # A reviewed plan cannot be applied to different files, assembly facts or user constraints.
     signature = [case,task,{b:r['sha256'] for b,r in reports.items()},result['plan']]
@@ -141,7 +141,7 @@ def revise(boards, staged, data, case, before):
             require(b in case['approved']['jumpers'], '跳帽已锁定 / '+b)
             strap = next(k for k,v in STRAPS.items() if v==plan['addr'][b])
             facts['straps'][b]=strap
-            changes.append(f"{b}.JP1  {old['strap']} → {strap}  (0x{plan['addr'][b]:02X})")
+            changes.append(f"{b}.{old.get('jumper','JP1')}  {old['strap']} → {strap}  (0x{plan['addr'][b]:02X})")
     require(len(changes)==plan['cost'], '实际改动数不符')
     save(staged/'assembly.json',facts)
     after = read_boards(staged/'boards',staged/'after')

@@ -68,7 +68,7 @@ def changes(trace, plan):
             refs = '、'.join(b+'.'+ref for ref in old['pullups'].values())
             lines.append(f"{refs}　{resistor(old['ohms'])} → {resistor(r)}")
         if b != 'H' and old['addr'] != plan['addr'][b]:
-            lines.append(f"{b}.JP1　{strap(old['addr'])} → {strap(plan['addr'][b])}")
+            lines.append(f"{b}.{old.get('jumper','JP1')}　{strap(old['addr'])} → {strap(plan['addr'][b])}")
     return '<br>'.join(map(esc, lines)) or '维持原装配'
 
 

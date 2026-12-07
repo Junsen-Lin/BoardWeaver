@@ -8,6 +8,7 @@ from pathlib import Path
 import model
 from boardweaver import load, save
 from eda import require
+from topology import REF_PATTERN, wire_connectors
 
 SHAPE=model.obj({k:dict(type='string') for k in ('state','quantity','quote','basis','unresolved')})
 PROMPT="""提取当前问题的回答，不使用工具。state 为 A、B 或 AB。
@@ -75,9 +76,9 @@ def update_wire(case,question,record,confirmed):
             and pin in ('1','2','3','4') and dest in ('1','2','3','4')
             and int(dest) in question['options'],'线束或脚号与本次核查不符')
     answer=record['request']
-    host='H.J1.' if board=='A' else 'H.J2.'
-    ends={host+pin,board+'.J1.'+dest}
-    tokens=list(re.finditer(r'(?<![a-zA-Z0-9_.])[A-Z]\.J\d+\.\d+(?![a-zA-Z0-9_]|\.\d)',answer))
+    host, child = wire_connectors(case['facts'],board)
+    ends = {f'H.{host}.{pin}', f'{board}.{child}.{dest}'}
+    tokens=list(re.finditer(rf'(?<![a-zA-Z0-9_.-])[A-Z]\.{REF_PATTERN}\.\d+(?![a-zA-Z0-9_-]|\.\d)',answer))
     require(len(tokens)==2 and {m.group() for m in tokens}==ends,
             '引文须含本次连接的两个完整引脚标识')
     _evidence(answer,value,tokens[0].start(),tokens[-1].end(),wire=True)
