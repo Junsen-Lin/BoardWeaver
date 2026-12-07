@@ -23,7 +23,8 @@ def _project(folder):
             key = path.suffix[1:]
             require(key not in files, '不支持多个同类型文档')
             files[key] = path
-    require(files.keys() == {'eprj3', 'ecfg', 'esch2', 'epcb2'}, '须为四文件、单板单图页工程')
+    require(files.keys() == {'eprj3', 'ecfg', 'esch2', 'epcb2'},
+            '嘉立创工程须为四文件、单板单图页工程。EAGLE 9 单板请查看 boardweaver.py eagle --help')
     index = json.loads(files['eprj3'].read_bytes())
     profile = index['profile']
     entries = []

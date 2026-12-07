@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 
 import eda
@@ -164,7 +165,10 @@ def revise(boards, staged, data, case, before):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
+    if sys.argv[1:2]==['eagle']:
+        from eagle_workflow import main as eagle_main
+        return eagle_main(sys.argv[2:])
+    p=argparse.ArgumentParser(description=__doc__, epilog='EAGLE XML 单板入口：boardweaver.py eagle --help')
     p.add_argument('case',type=Path)
     p.add_argument('record',type=Path,help='model.py 的输出')
     p.add_argument('output',type=Path,help='新建目录')

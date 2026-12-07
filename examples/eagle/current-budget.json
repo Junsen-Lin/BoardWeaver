@@ -1,0 +1,11 @@
+{
+  "source": "SEN-16304 教学工单 E1：单板按原图焊桥装配，每线 20 pF、电源最高 3.3 V、灌电流预算 0.5 mA、上升时间上限 300 ns。主控及线束无其他上拉。允许将 R1、R2 换为库存中与原库规格相符的 10 kΩ 电阻。",
+  "vmax": 3.3,
+  "budget_ma": 0.5,
+  "rise_ns": 300,
+  "min_margin": 0,
+  "external_pullups": "none",
+  "cap_pf": {"SDA": [20, 20], "SCL": [20, 20]},
+  "stock_ohms": [10000],
+  "approved_refs": ["R1", "R2"]
+}
