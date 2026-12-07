@@ -3,7 +3,7 @@ run-name: Verify BoardWeaver 72a0f3c on hosted Ubuntu
 on:
   push:
     branches: [verification/hosted-72a0f3c]
-    paths: [.github/workflows/external-verification.yml]
+    paths: [.github/workflows/external-verification.yml, .github/validation/verify_sparkfun.py]
 
 permissions: {}
 
@@ -36,3 +36,17 @@ jobs:
           python3 -X utf8 -m zipfile -e evidence/intake-q42.zip "$RUNNER_TEMP/q42"
           python3 -X utf8 "$RUNNER_TEMP/q42/verify.py" --repo .
           git diff --exit-code HEAD
+      - name: Check the original SparkFun CAD and exercise the frozen solver
+        env:
+          SPARKFUN_REV: 24c9eabdab49e98ae49cbbc4b0808b097c4f4112
+        run: |
+          git fetch --quiet --depth=1 origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:.github/validation/verify_sparkfun.py" > "$RUNNER_TEMP/verify_sparkfun.py"
+          mkdir "$RUNNER_TEMP/sparkfun"
+          for ext in sch brd; do
+            file="SparkFun_TMP102_Qwiic.$ext"
+            curl --fail --silent --show-error --location --retry 2 --max-time 40 \
+              "https://raw.githubusercontent.com/sparkfun/Temperature_Sensor_TMP102_Qwiic/$SPARKFUN_REV/Hardware/$file" \
+              --output "$RUNNER_TEMP/sparkfun/$file"
+          done
+          python3 -X utf8 "$RUNNER_TEMP/verify_sparkfun.py" . "$RUNNER_TEMP/sparkfun"
