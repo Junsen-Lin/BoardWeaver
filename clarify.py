@@ -166,13 +166,16 @@ def main():
     question=r['question']
     record=load(a.record) if a.record else model.extract(answer,a.model,prompt,shape)
     require(record['request']==answer and record['instructions']==prompt,'记录与本次问答不符')
+    confirmed=None
+    if a.confirm_pf:
+        confirmed=update(load(a.run/'case.json'),question,record,a.confirm_pf)
+    if a.confirm_wire:
+        confirmed=update_wire(load(a.run/'case.json'),question,record,a.confirm_wire)
     a.output.mkdir(parents=True,exist_ok=False)
     save(a.output/'reply.json',record)
+    if confirmed is not None:
+        save(a.output/'case.json',confirmed)
     print(record['raw'])
-    if a.confirm_pf:
-        save(a.output/'case.json',update(load(a.run/'case.json'),question,record,a.confirm_pf))
-    if a.confirm_wire:
-        save(a.output/'case.json',update_wire(load(a.run/'case.json'),question,record,a.confirm_wire))
 
 
 if __name__=='__main__':

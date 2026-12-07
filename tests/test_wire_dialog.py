@@ -2,13 +2,15 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import assistant
 import clarify
-from boardweaver import load
+from boardweaver import load, save
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,6 +75,27 @@ class WireDialogueTests(unittest.TestCase):
             answer = f'{label}{statement}：{link}。'
             with self.subTest(answer=answer), self.assertRaises(ValueError):
                 clarify.update_wire(self.case, self.q, self.record(answer,basis=label,quote=link), 'A 3 3')
+
+    def test_rejected_confirmation_can_retry_same_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            result = dict(status='ASK_WIRE', question=dict(self.q, text='请核实线束。'))
+            record = dict(self.record(), instructions=clarify.protocol(result)[0])
+            save(root/'case.json', self.case)
+            save(root/'decision.json', dict(result=result))
+            save(root/'reply.json', record)
+            (root/'answer.txt').write_text(self.answer, encoding='utf-8')
+            out = root/'confirmed'
+            cmd = [sys.executable, '-X', 'utf8', str(ROOT/'clarify.py'), str(root),
+                   str(root/'answer.txt'), str(out), '--record', str(root/'reply.json'), '--confirm-wire']
+            bad = subprocess.run(cmd+['A 3 4'], capture_output=True, encoding='utf-8')
+            self.assertEqual(bad.returncode, 1)
+            self.assertIn('核查未完成', bad.stderr)
+            self.assertNotIn('Traceback', bad.stderr)
+            self.assertFalse(out.exists())
+            good = subprocess.run(cmd+['A 3 3'], capture_output=True, encoding='utf-8')
+            self.assertEqual(good.returncode, 0, good.stderr)
+            self.assertEqual(load(out/'case.json')['facts']['wires']['A'], [1,2,3,None])
 
     def test_wire_then_capacitance_in_replay(self):
         rec = load(ROOT/'evidence/model/unknown.json')
