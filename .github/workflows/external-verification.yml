@@ -1,0 +1,38 @@
+name: BoardWeaver hosted verification
+run-name: Verify BoardWeaver 72a0f3c on hosted Ubuntu
+on:
+  push:
+    branches: [verification/hosted-72a0f3c]
+    paths: [.github/workflows/external-verification.yml]
+
+permissions: {}
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BOARDWEAVER_COMMIT: 72a0f3c1dc9abeaa81630b38d350afcba45164b2
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Fetch the public release and verify its identity
+        run: |
+          git init -q
+          git remote add origin https://github.com/Junsen-Lin/BoardWeaver.git
+          git fetch --quiet --depth=1 origin "$BOARDWEAVER_COMMIT"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$BOARDWEAVER_COMMIT"
+          git show -s --format='%H %s'
+          python3 --version
+          echo 'ab4060d86193b61a31e846ef6ae7ba39c36899d563cc1eb8c481f21d467f6e5f  evidence/intake-q42.zip' | sha256sum -c -
+      - name: Run the release test suite
+        run: python3 -X utf8 -m unittest discover -s tests -v
+      - name: Verify the published example results
+        run: python3 -X utf8 tools/verify_examples.py
+      - name: Verify the portable three-board case
+        run: python3 -X utf8 tools/verify_portable.py
+      - name: Reproduce all four Q42 orders and the confirmed-wire result
+        run: |
+          python3 -X utf8 -m zipfile -e evidence/intake-q42.zip "$RUNNER_TEMP/q42"
+          python3 -X utf8 "$RUNNER_TEMP/q42/verify.py" --repo .
+          git diff --exit-code HEAD
