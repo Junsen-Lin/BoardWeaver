@@ -13,9 +13,10 @@ button{font:inherit;border:1px solid #abc4bd;background:white;color:#00574e;padd
 button:hover,button:focus{background:#dbf0e9}nav{margin-top:1em;gap:.5em}
 </style>
 <main>
-<header><strong>#嘉立创EDA AI生态热身赛</strong><span>AI Agent · OpenAI · 02:55 · 中文配音及字幕</span></header>
+<header><strong>#嘉立创EDA AI生态热身赛</strong><span>AI Agent · OpenAI · 中文配音及字幕</span></header>
 <h1>BoardWeaver 多板接口改版助手</h1>
-<video controls playsinline preload="metadata" poster="cover.png" src="BoardWeaver.mp4" aria-label="BoardWeaver 中文演示"></video>
+<p>完整演示 02:55　·　<a href="#portable">跨工程验证 00:43</a></p>
+<video id="original" controls playsinline preload="metadata" poster="cover.png" src="BoardWeaver.mp4" aria-label="BoardWeaver 中文演示"></video>
 <nav aria-label="视频章节">
 <button data-start="0">00:00 三板装配</button>
 <button data-start="48.48">00:48 追问负载</button>
@@ -25,14 +26,25 @@ button:hover,button:focus{background:#dbf0e9}nav{margin-top:1em;gap:.5em}
 </nav>
 <p>单接都能用，双接为什么会超限？演示如何从中文需求和嘉立创 EDA 网表定位两只上拉电阻。前半段回放 260 pF 的问答与计算，后半段展示 250 pF 工程副本的实际读回结果。6.31% 是教学预算下的计算裕量，尚未实测。</p>
 <p><a href="BoardWeaver.mp4" download>下载 MP4</a> · <a href="https://github.com/Junsen-Lin/BoardWeaver">源码与运行命令</a> · <a href="https://github.com/Junsen-Lin/BoardWeaver/blob/main/ACCEPTANCE.md">验收记录</a></p>
+<section id="portable" aria-labelledby="portable-title">
+<h2 id="portable-title">跨工程验证 · 双探头温度采集板</h2>
+<video controls playsinline preload="metadata" src="portable.mp4" aria-label="双探头工程验证短片"></video>
+<p>同一份授权在两套工程中选中不同的电阻。短片展示新板的 EDA 导出图、逐脚路径、线束错接时的实际输出和改版副本复验。</p>
+<p><a href="portable.mp4" download>下载短片</a> · <a href="portable-report.html">副本复验报告</a> · <a href="https://github.com/Junsen-Lin/BoardWeaver/tree/main/evidence/portable">本片运行记录</a></p>
+</section>
 </main>
 <script>
-const video = document.querySelector('video');
+const video = document.getElementById('original');
 for (const button of document.querySelectorAll('button')) {
   button.onclick = () => {
     video.currentTime = Number(button.dataset.start);
     video.play();
   };
+}
+for (const player of document.querySelectorAll('video')) {
+  player.addEventListener('play', () => {
+    for (const other of document.querySelectorAll('video')) if (other !== player) other.pause();
+  });
 }
 </script>
 </html>
