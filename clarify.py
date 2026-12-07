@@ -58,7 +58,12 @@ def _evidence(answer,value,start,end,wire=False):
             '请提供有效的核查记录或设计上界依据')
     if not wire:
         require(not re.search(r'实测|单次|一次|典型|标称|估计',label),'单次或典型值不能作为上界依据')
-    rest=(answer[:start]+'，'+answer[end:]).replace(basis,'',1)
+    prefix=answer[:start]
+    if wire:
+        require(not re.search(r'推测|推断|也许|或许|假定',label),'请提供已核实的线束连接记录')
+        # A positive reporting verb may introduce the observation directly after its source.
+        prefix=re.sub(re.escape(basis)+r'\s*(?:标明|载明|记载|显示)\s*[：:]?\s*$',lambda m: basis,prefix)
+    rest=(prefix+'，'+answer[end:]).replace(basis,'',1)
     if wire:
         rest=re.sub(clear,'',rest)
     else:
@@ -141,7 +146,7 @@ def update(case,question,record,confirmed):
     return case
 
 
-if __name__=='__main__':
+def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('run',type=Path)
     p.add_argument('answer',type=Path)
@@ -168,3 +173,10 @@ if __name__=='__main__':
         save(a.output/'case.json',update(load(a.run/'case.json'),question,record,a.confirm_pf))
     if a.confirm_wire:
         save(a.output/'case.json',update_wire(load(a.run/'case.json'),question,record,a.confirm_wire))
+
+
+if __name__=='__main__':
+    try:
+        main()
+    except (ValueError, KeyError, OSError, RuntimeError) as exc:
+        raise SystemExit('核查未完成 / '+str(exc))

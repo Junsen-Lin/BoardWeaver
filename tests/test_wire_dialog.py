@@ -58,6 +58,22 @@ class WireDialogueTests(unittest.TestCase):
         result = clarify.update_wire(self.case, self.q, reply, 'A 3 4')
         self.assertEqual(result['facts']['wires']['A'], [1, 2, 4, None])
 
+    def test_written_observation_attribution(self):
+        basis = '通断复核表 W-8'
+        link = 'H.J1.3 接到 A.J1.3'
+        for verb in ('标明', '显示', '记载', '载明'):
+            answer = f'{basis}{verb}：{link}。'
+            with self.subTest(verb=verb):
+                case = deepcopy(self.case)
+                reply = self.record(answer, basis=basis, quote=link)
+                clarify.update_wire(case, self.q, reply, 'A 3 3')
+                self.assertEqual(case['facts']['wires']['A'][2], 3)
+        for label, statement in [(basis, '未标明'), (basis, '推测'), (basis, '显示可能'),
+                                 (basis+'推测', '记载'), (basis, '显示附加条件下')]:
+            answer = f'{label}{statement}：{link}。'
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                clarify.update_wire(self.case, self.q, self.record(answer,basis=label,quote=link), 'A 3 3')
+
     def test_wire_then_capacitance_in_replay(self):
         rec = load(ROOT/'evidence/model/unknown.json')
         cap = load(ROOT/'evidence/reply/reply.json')
