@@ -1,7 +1,9 @@
 from copy import deepcopy
 from fractions import Fraction as F
 from itertools import combinations, product
+import json
 from math import prod
+from pathlib import Path
 import random
 import unittest
 
@@ -80,6 +82,21 @@ def cases(seed=20261204):
 
 
 class LineTests(unittest.TestCase):
+    def test_native_portable_readback_matches_joint_enumeration(self):
+        path = Path(__file__).resolve().parents[1] / 'evidence/portable/decision.json'
+        data = json.loads(path.read_bytes())
+        linespec = data['spec']['lines']
+        count, feasible = reference(linespec)
+        upper = {(state, line): bounds[1] for line, spec in linespec.items()
+                 for state, bounds in spec['states'].items()}
+        valid = feasible(upper)
+        self.assertEqual((count, len(valid)), (16, 1))
+        plan = data['revision']['verification']['plan']
+        cost, worst_load = valid[key(plan)]
+        self.assertEqual(cost, 2)
+        self.assertAlmostEqual(float(1-worst_load), min(row['margin']
+            for pair in data['revision']['verification']['verified'].values() for row in pair.values()))
+
     def test_paired_domain_misses_crossed_solution(self):
         ls = crossed()
         paired = deepcopy(ls['SDA'])

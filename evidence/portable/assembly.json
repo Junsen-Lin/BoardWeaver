@@ -1,0 +1,85 @@
+{
+  "vmax": 3.465,
+  "tolerance": 0.01,
+  "budget_ma": 3,
+  "rise_ns": 300,
+  "stock": [
+    3300,
+    22000
+  ],
+  "cap_pf": {
+    "A": {
+      "SDA": [
+        240,
+        240
+      ],
+      "SCL": [
+        150,
+        150
+      ]
+    },
+    "B": {
+      "SDA": [
+        150,
+        150
+      ],
+      "SCL": [
+        240,
+        240
+      ]
+    },
+    "AB": {
+      "SDA": [
+        250,
+        250
+      ],
+      "SCL": [
+        250,
+        250
+      ]
+    }
+  },
+  "wires": {
+    "A": [
+      3,
+      2,
+      4,
+      1
+    ],
+    "B": [
+      2,
+      3,
+      4,
+      1
+    ]
+  },
+  "straps": {
+    "A": "12",
+    "B": "23"
+  },
+  "dnp": [],
+  "source": "教学算例，复用交叉负载预算比较迁移前后结果。原理图和 PCB 单独构建。额定 3.3 V ±5%，400 kHz，主板每线假定 140 pF，A 的 SDA/SCL 增量 100/10 pF，B 为 10/100 pF。外部主控和线束无附加上拉。",
+  "min_margin": 0.05,
+  "roles": {
+    "H": {
+      "controller": "X9",
+      "port_a": "CN3",
+      "port_b": "P8"
+    },
+    "A": {
+      "sensor": "U7",
+      "jumper": "W4",
+      "decoupling": "C9",
+      "connector": "X2",
+      "alert_pullup": "R18"
+    },
+    "B": {
+      "sensor": "IC4",
+      "jumper": "JP6",
+      "decoupling": "C14",
+      "connector": "CN11",
+      "alert_pullup": "R20"
+    }
+  },
+  "bijective": true
+}

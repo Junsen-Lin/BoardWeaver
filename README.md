@@ -8,6 +8,20 @@ BoardWeaver 用嘉立创 EDA CLI 从主板 H 和子板 A、B 读取原理图与 
 
 [播放 2 分 55 秒中文演示](https://junsen-lin.github.io/BoardWeaver/) · [下载视频](https://github.com/Junsen-Lin/BoardWeaver/raw/refs/heads/main/docs/BoardWeaver.mp4) · [验收方法与证据](ACCEPTANCE.md)
 
+## 同一句改版需求，换一套板会改哪两颗电阻？
+
+三种装配、预算、库存和可改位号完全相同。旧板的正确方案是 **A.R2、B.R1**。新设计的双探头板将 R1 接到 SCL、R2 接到 SDA，BoardWeaver 沿实际针脚得出 **A.R1、B.R2**。两套均只改两只电阻至 22 kΩ。在新板照搬旧板的位号，会使单接 A 的 SDA 和单接 B 的 SCL 计算上升时间均达 **410.77 ns**，超过给定的 300 ns 限值。
+
+| 双探头板工况 | 命令应复现的结果 |
+|---|---|
+| 两条线束已核对 | 16 种组合仅 1 种满足要求。改副本后重新打开 EDA 读回，三种装配达标，最差计算裕量 6.31% |
+| A 线束两根信号的去向待查 | 定位到 H.CN3.1，追问 A.X2 的第 3 或第 4 脚。用教学记录确认第 3 脚后，得到同一修复方案 |
+| B 线束的两根信号互换 | 指出 H.P8.2 的 SDA 接到了 B.CN11.1 的 SCL，命令以状态码 1 退出 |
+
+下载并解压仓库，在根目录执行 `python -X utf8 tools/verify_portable.py`。只需 Python 3.8+ 标准库。这条命令会核验保存的 EDA 导出，重跑三个 CLI 案例，并计算照搬旧位号的结果。
+
+[设计来源和接头针序](examples/portable/DESIGN.md) · [三个实际命令及输出](evidence/portable/cli.json) · [原生改版读回报告](https://junsen-lin.github.io/BoardWeaver/portable-report.html) · [跨工程演示短片](https://junsen-lin.github.io/BoardWeaver/#portable-title)
+
 ## 三个可独立运行的案例
 
 安装 Python 3.8 或更高版本，下载并解压仓库 ZIP，在含 `boardweaver.py` 的目录打开终端。以下命令只用标准库，读取已保存的 OpenAI 输出与 EDA 导出文件，不调用模型或修改工程。再次运行时请换一个输出目录。离线看视频可打开 `docs/index.html`。
@@ -126,8 +140,9 @@ python -X utf8 boardweaver.py examples/cases/combined.json runs/model.json runs/
 
 ## 适用边界
 
-- 首版支持示例所示的直连、同电压域 I²C 结构。H 是接口转接板。外部主控的引脚角色和驱动能力需单独核实。H.J3 为电源、地、SDA、SCL，H.J1 和 H.J2 分别接 A、B 的 J1。线束数组按主板针号列出子板针号。电阻从网络定位，不要求跨板网名相同。
-- 子板用 TMP102AIDRLR，JP1 连接 1–2 / 2–3 对应 0x48 / 0x49。[成对模式](examples/cases/combined.json)要求同板两线上拉同值。[逐线模式](examples/lines/cross.json)分别授权各位号。两种模式不可混用。逐线模式不支持跨位号联动限制或备料数量限制。
+- 支持示例所示的直连、同电压域 I²C 结构。H 是接口转接板。外部主控接口的 1 至 4 脚依次为电源、地、SDA、SCL，接入前须核实针序和驱动能力。每条线束数组按主板针号列出子板针号。上拉电阻从两端网络定位。
+- 接入同类工程时，用 [角色配置样例](examples/portable/mapped.json) 的 `facts.roles` 指明 H 的外部主控接口、两个子板端口，以及 A、B 各自的传感器、地址跳帽、去耦电容、接头和 ALERT 上拉。完整映射须使用工程里的真实位号。缺省沿用原示例的 J3、J1/J2、U1 等位号。软件会核对封装、芯片型号和逐脚网络。
+- 子板用 TMP102AIDRLR，地址跳帽连接 1–2 / 2–3 对应 0x48 / 0x49。[成对模式](examples/cases/combined.json)要求同板两线上拉同值。[逐线模式](examples/lines/cross.json)分别授权各位号。两种模式不可混用。逐线模式不支持跨位号联动限制或备料数量限制。
 - 工程限完整的四文件、单板、单图页结构。要求明确的器件值、独立器件模板和全部联网的引脚。未知元件、连接冲突、格式或设计规则失败均停止。不能处理任意拓扑、缓冲器、多电压域或热插拔。
 - 判定只涉及地址、上拉电流预算和一阶 RC 上升时间。未覆盖漏电、分布参数、时钟波形、固件或通信可靠性。没有授权不得修改原设计。用户自有图纸和模型记录可能含个人信息，发布前须自行检查。
 

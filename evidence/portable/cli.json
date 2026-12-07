@@ -1,0 +1,23 @@
+{
+  "mapped": {
+    "command": "python -X utf8 boardweaver.py examples/portable/mapped.json evidence/portable/model.json runs/portable-mapped --boards examples/portable/boards --replay evidence/portable/before",
+    "exit_code": 0,
+    "stdout": "REPAIR {'ohms': {'H': {'SDA': 2200, 'SCL': 2200}, 'A': {'SDA': 3300, 'SCL': 22000}, 'B': {'SDA': 22000, 'SCL': 3300}}, 'addr': {'A': 72, 'B': 73}, 'cost': 2}\n方案摘要 e0635e043a38a9a0d3957cdc9fa13c73a63c81ff4532e9793620d4fb18ef6f3d",
+    "stderr": "",
+    "produced_boards": false
+  },
+  "unknown": {
+    "command": "python -X utf8 boardweaver.py examples/portable/unknown.json evidence/portable/model.json runs/portable-unknown --boards examples/portable/boards --replay evidence/portable/before",
+    "exit_code": 0,
+    "stdout": "ASK_WIRE 仍有 2 种接法。请断电并拆下线束，核实 H.CN3.1 对应 A.X2 的哪一针，并记录依据。若开路或连通多针，请停止。",
+    "stderr": "",
+    "produced_boards": false
+  },
+  "miswired": {
+    "command": "python -X utf8 boardweaver.py examples/portable/miswired.json evidence/portable/model.json runs/portable-miswired --boards examples/portable/boards --replay evidence/portable/before",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "拒绝出具结论 / 线序冲突 / SDA / H.P8.2 (H_SDA) → B.CN11.1 (B_SCL) / 预期 B_SDA",
+    "produced_boards": false
+  }
+}

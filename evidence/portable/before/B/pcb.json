@@ -1,0 +1,142 @@
+[
+  {
+    "ref": "CN11",
+    "footprint": "HDR4",
+    "value": "HDR4",
+    "name": "HDR4",
+    "pins": [
+      [
+        "1",
+        "B_SCL"
+      ],
+      [
+        "2",
+        "B_GND"
+      ],
+      [
+        "3",
+        "B_SDA"
+      ],
+      [
+        "4",
+        "B_VDD"
+      ]
+    ]
+  },
+  {
+    "ref": "IC4",
+    "footprint": "SOT563",
+    "value": "TMP102AIDRLR",
+    "name": "SOT563",
+    "pins": [
+      [
+        "1",
+        "B_SCL"
+      ],
+      [
+        "2",
+        "B_GND"
+      ],
+      [
+        "3",
+        "B_ALERT"
+      ],
+      [
+        "4",
+        "B_ADD0"
+      ],
+      [
+        "5",
+        "B_VDD"
+      ],
+      [
+        "6",
+        "B_SDA"
+      ]
+    ]
+  },
+  {
+    "ref": "JP6",
+    "footprint": "HDR3",
+    "value": "HDR3",
+    "name": "HDR3",
+    "pins": [
+      [
+        "1",
+        "B_GND"
+      ],
+      [
+        "2",
+        "B_ADD0"
+      ],
+      [
+        "3",
+        "B_VDD"
+      ]
+    ]
+  },
+  {
+    "ref": "C14",
+    "footprint": "C0805",
+    "value": "100nF",
+    "name": "C0805",
+    "pins": [
+      [
+        "1",
+        "B_VDD"
+      ],
+      [
+        "2",
+        "B_GND"
+      ]
+    ]
+  },
+  {
+    "ref": "R20",
+    "footprint": "R0805",
+    "value": "10k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        "B_VDD"
+      ],
+      [
+        "2",
+        "B_ALERT"
+      ]
+    ]
+  },
+  {
+    "ref": "R1",
+    "footprint": "R0805",
+    "value": "3.3k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        "B_VDD"
+      ],
+      [
+        "2",
+        "B_SCL"
+      ]
+    ]
+  },
+  {
+    "ref": "R2",
+    "footprint": "R0805",
+    "value": "3.3k",
+    "name": "R0805",
+    "pins": [
+      [
+        "1",
+        "B_VDD"
+      ],
+      [
+        "2",
+        "B_SDA"
+      ]
+    ]
+  }
+]

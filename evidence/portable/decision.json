@@ -1,0 +1,495 @@
+{
+  "request": "需要支持 A 单接、B 单接和两板同接。只允许分别更换 A.R1、A.R2、B.R1、B.R2，主板及所有跳帽冻结。",
+  "source": "教学算例，复用交叉负载预算比较迁移前后结果。原理图和 PCB 单独构建。额定 3.3 V ±5%，400 kHz，主板每线假定 140 pF，A 的 SDA/SCL 增量 100/10 pF，B 为 10/100 pF。外部主控和线束无附加上拉。",
+  "mode": "live",
+  "revision": {
+    "changes": [
+      "A.R1  3300 → 22000",
+      "B.R2  3300 → 22000"
+    ],
+    "verification": {
+      "candidate_count": 1,
+      "feasible_count": 1,
+      "baseline": {
+        "A": {
+          "SDA": {
+            "cap_pf": 240,
+            "req_ohms": 1320.0,
+            "current_ma": 2.6515151515151514,
+            "rise_ns": 271.1088864,
+            "max_cap_pf": 252.2971522928287,
+            "margin": 0.096303712,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 150,
+            "req_ohms": 2000.0,
+            "current_ma": 1.75,
+            "rise_ns": 256.7319,
+            "max_cap_pf": 166.51612051326694,
+            "margin": 0.144227,
+            "errors": []
+          }
+        },
+        "B": {
+          "SDA": {
+            "cap_pf": 150,
+            "req_ohms": 2000.0,
+            "current_ma": 1.75,
+            "rise_ns": 256.7319,
+            "max_cap_pf": 166.51612051326694,
+            "margin": 0.144227,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 240,
+            "req_ohms": 1320.0,
+            "current_ma": 2.6515151515151514,
+            "rise_ns": 271.1088864,
+            "max_cap_pf": 252.2971522928287,
+            "margin": 0.096303712,
+            "errors": []
+          }
+        },
+        "AB": {
+          "SDA": {
+            "cap_pf": 250,
+            "req_ohms": 1245.2830188679245,
+            "current_ma": 2.8106060606060606,
+            "rise_ns": 266.4198962264151,
+            "max_cap_pf": 267.4349814303984,
+            "margin": 0.06313131313131314,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 250,
+            "req_ohms": 1245.2830188679245,
+            "current_ma": 2.8106060606060606,
+            "rise_ns": 266.4198962264151,
+            "max_cap_pf": 267.4349814303984,
+            "margin": 0.06313131313131314,
+            "errors": []
+          }
+        }
+      },
+      "plan": {
+        "ohms": {
+          "H": {
+            "SDA": 2200,
+            "SCL": 2200
+          },
+          "A": {
+            "SDA": 3300,
+            "SCL": 22000
+          },
+          "B": {
+            "SDA": 22000,
+            "SCL": 3300
+          }
+        },
+        "addr": {
+          "A": 72,
+          "B": 73
+        },
+        "cost": 0
+      },
+      "verified": {
+        "A": {
+          "SDA": {
+            "cap_pf": 240,
+            "req_ohms": 1320.0,
+            "current_ma": 2.6515151515151514,
+            "rise_ns": 271.1088864,
+            "max_cap_pf": 252.2971522928287,
+            "margin": 0.096303712,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 150,
+            "req_ohms": 2000.0,
+            "current_ma": 1.75,
+            "rise_ns": 256.7319,
+            "max_cap_pf": 166.51612051326694,
+            "margin": 0.144227,
+            "errors": []
+          }
+        },
+        "B": {
+          "SDA": {
+            "cap_pf": 150,
+            "req_ohms": 2000.0,
+            "current_ma": 1.75,
+            "rise_ns": 256.7319,
+            "max_cap_pf": 166.51612051326694,
+            "margin": 0.144227,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 240,
+            "req_ohms": 1320.0,
+            "current_ma": 2.6515151515151514,
+            "rise_ns": 271.1088864,
+            "max_cap_pf": 252.2971522928287,
+            "margin": 0.096303712,
+            "errors": []
+          }
+        },
+        "AB": {
+          "SDA": {
+            "cap_pf": 250,
+            "req_ohms": 1245.2830188679245,
+            "current_ma": 2.8106060606060606,
+            "rise_ns": 266.4198962264151,
+            "max_cap_pf": 267.4349814303984,
+            "margin": 0.06313131313131314,
+            "errors": []
+          },
+          "SCL": {
+            "cap_pf": 250,
+            "req_ohms": 1245.2830188679245,
+            "current_ma": 2.8106060606060606,
+            "rise_ns": 266.4198962264151,
+            "max_cap_pf": 267.4349814303984,
+            "margin": 0.06313131313131314,
+            "errors": []
+          }
+        }
+      },
+      "question": null,
+      "conflict_states": [],
+      "status": "PASS"
+    }
+  },
+  "version": "4.1.123.e61f456f",
+  "approval": "e0635e043a38a9a0d3957cdc9fa13c73a63c81ff4532e9793620d4fb18ef6f3d",
+  "trace": {
+    "H": {
+      "nets": {
+        "V+": "H_VDD",
+        "GND": "H_GND",
+        "SDA": "H_SDA",
+        "SCL": "H_SCL"
+      },
+      "pullups": {
+        "SDA": "R51",
+        "SCL": "R62"
+      },
+      "ohms": {
+        "SDA": 2200,
+        "SCL": 2200
+      }
+    },
+    "A": {
+      "nets": {
+        "V+": "A_VDD",
+        "GND": "A_GND",
+        "SDA": "A_SDA",
+        "SCL": "A_SCL"
+      },
+      "paths": {
+        "V+": "H.CN3.2 (H_VDD) → A.X2.2 (A_VDD) → A.U7.5",
+        "GND": "H.CN3.4 (H_GND) → A.X2.1 (A_GND) → A.U7.2",
+        "SDA": "H.CN3.3 (H_SDA) → A.X2.4 (A_SDA) → A.U7.6",
+        "SCL": "H.CN3.1 (H_SCL) → A.X2.3 (A_SCL) → A.U7.1"
+      },
+      "strap": "12",
+      "addr": 72,
+      "jumper": "W4",
+      "pullups": {
+        "SDA": "R2",
+        "SCL": "R1"
+      },
+      "ohms": {
+        "SDA": 3300,
+        "SCL": 3300
+      }
+    },
+    "B": {
+      "nets": {
+        "V+": "B_VDD",
+        "GND": "B_GND",
+        "SDA": "B_SDA",
+        "SCL": "B_SCL"
+      },
+      "paths": {
+        "V+": "H.P8.3 (H_VDD) → B.CN11.4 (B_VDD) → B.IC4.5",
+        "GND": "H.P8.1 (H_GND) → B.CN11.2 (B_GND) → B.IC4.2",
+        "SDA": "H.P8.2 (H_SDA) → B.CN11.3 (B_SDA) → B.IC4.6",
+        "SCL": "H.P8.4 (H_SCL) → B.CN11.1 (B_SCL) → B.IC4.1"
+      },
+      "strap": "23",
+      "addr": 73,
+      "jumper": "JP6",
+      "pullups": {
+        "SDA": "R2",
+        "SCL": "R1"
+      },
+      "ohms": {
+        "SDA": 3300,
+        "SCL": 3300
+      }
+    }
+  },
+  "spec": {
+    "lines": {
+      "SDA": {
+        "vmax": 3.465,
+        "tolerance": 0.01,
+        "budget_ma": 3,
+        "rise_ns": 300,
+        "min_margin": 0.05,
+        "states": {
+          "A": [
+            240,
+            240
+          ],
+          "B": [
+            150,
+            150
+          ],
+          "AB": [
+            250,
+            250
+          ]
+        },
+        "boards": {
+          "H": {
+            "ohms": 2200,
+            "choices": [
+              2200
+            ]
+          },
+          "A": {
+            "ohms": 3300,
+            "choices": [
+              3300,
+              22000
+            ],
+            "addr": 72,
+            "addresses": [
+              72
+            ]
+          },
+          "B": {
+            "ohms": 3300,
+            "choices": [
+              3300,
+              22000
+            ],
+            "addr": 73,
+            "addresses": [
+              73
+            ]
+          }
+        }
+      },
+      "SCL": {
+        "vmax": 3.465,
+        "tolerance": 0.01,
+        "budget_ma": 3,
+        "rise_ns": 300,
+        "min_margin": 0.05,
+        "states": {
+          "A": [
+            150,
+            150
+          ],
+          "B": [
+            240,
+            240
+          ],
+          "AB": [
+            250,
+            250
+          ]
+        },
+        "boards": {
+          "H": {
+            "ohms": 2200,
+            "choices": [
+              2200
+            ]
+          },
+          "A": {
+            "ohms": 3300,
+            "choices": [
+              3300,
+              22000
+            ],
+            "addr": 72,
+            "addresses": [
+              72
+            ]
+          },
+          "B": {
+            "ohms": 3300,
+            "choices": [
+              3300,
+              22000
+            ],
+            "addr": 73,
+            "addresses": [
+              73
+            ]
+          }
+        }
+      }
+    }
+  },
+  "result": {
+    "candidate_count": 16,
+    "feasible_count": 1,
+    "baseline": {
+      "A": {
+        "SDA": {
+          "cap_pf": 240,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 271.1088864,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.096303712,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 150,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 169.44305400000002,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.11616161616161616,
+          "errors": []
+        }
+      },
+      "B": {
+        "SDA": {
+          "cap_pf": 150,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 169.44305400000002,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.11616161616161616,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 240,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 271.1088864,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.096303712,
+          "errors": []
+        }
+      },
+      "AB": {
+        "SDA": {
+          "cap_pf": 250,
+          "req_ohms": 942.8571428571429,
+          "current_ma": 3.712121212121212,
+          "rise_ns": 201.71792142857143,
+          "max_cap_pf": 353.2160132099602,
+          "margin": -0.23737373737373738,
+          "errors": [
+            "current"
+          ]
+        },
+        "SCL": {
+          "cap_pf": 250,
+          "req_ohms": 942.8571428571429,
+          "current_ma": 3.712121212121212,
+          "rise_ns": 201.71792142857143,
+          "max_cap_pf": 353.2160132099602,
+          "margin": -0.23737373737373738,
+          "errors": [
+            "current"
+          ]
+        }
+      }
+    },
+    "plan": {
+      "ohms": {
+        "H": {
+          "SDA": 2200,
+          "SCL": 2200
+        },
+        "A": {
+          "SDA": 3300,
+          "SCL": 22000
+        },
+        "B": {
+          "SDA": 22000,
+          "SCL": 3300
+        }
+      },
+      "addr": {
+        "A": 72,
+        "B": 73
+      },
+      "cost": 2
+    },
+    "verified": {
+      "A": {
+        "SDA": {
+          "cap_pf": 240,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 271.1088864,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.096303712,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 150,
+          "req_ohms": 2000.0,
+          "current_ma": 1.75,
+          "rise_ns": 256.7319,
+          "max_cap_pf": 166.51612051326694,
+          "margin": 0.144227,
+          "errors": []
+        }
+      },
+      "B": {
+        "SDA": {
+          "cap_pf": 150,
+          "req_ohms": 2000.0,
+          "current_ma": 1.75,
+          "rise_ns": 256.7319,
+          "max_cap_pf": 166.51612051326694,
+          "margin": 0.144227,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 240,
+          "req_ohms": 1320.0,
+          "current_ma": 2.6515151515151514,
+          "rise_ns": 271.1088864,
+          "max_cap_pf": 252.2971522928287,
+          "margin": 0.096303712,
+          "errors": []
+        }
+      },
+      "AB": {
+        "SDA": {
+          "cap_pf": 250,
+          "req_ohms": 1245.2830188679245,
+          "current_ma": 2.8106060606060606,
+          "rise_ns": 266.4198962264151,
+          "max_cap_pf": 267.4349814303984,
+          "margin": 0.06313131313131314,
+          "errors": []
+        },
+        "SCL": {
+          "cap_pf": 250,
+          "req_ohms": 1245.2830188679245,
+          "current_ma": 2.8106060606060606,
+          "rise_ns": 266.4198962264151,
+          "max_cap_pf": 267.4349814303984,
+          "margin": 0.06313131313131314,
+          "errors": []
+        }
+      }
+    },
+    "question": null,
+    "conflict_states": [],
+    "status": "REPAIR"
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "sha256": {
+    "eprj3": "fa3b07140b8437d19d1c94f7ad35a6f97788bec75f3d99059e47919b984b2387",
+    "epcb2": "c8ccc2b5b8a2c5134893ef39c05175e294542c106a0f23d209e9cb14558e037c",
+    "esch2": "be74ead7c212ef4a1b6591234f5a864590434d77aa65e73640eddad79a5dada9",
+    "ecfg": "af375c154562b58aa03d20126d2529182bc2699d530b11676a8239fffe64f006"
+  },
+  "format": {
+    "epcb2": {
+      "error": 0,
+      "warning": 0,
+      "info": 43,
+      "byCode": {
+        "REF_UNVERIFIABLE": 43
+      }
+    },
+    "esch2": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "ecfg": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "combined": {
+      "error": 0,
+      "warning": 0,
+      "info": 2,
+      "byCode": {
+        "REF_UNVERIFIABLE": 2
+      }
+    }
+  },
+  "drc": {
+    "sch": [],
+    "pcb": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": []
+    }
+  },
+  "version": "4.1.123.e61f456f",
+  "parts": {
+    "X2": {
+      "footprint": "HDR4",
+      "pins": {
+        "1": "A_GND",
+        "2": "A_VDD",
+        "3": "A_SCL",
+        "4": "A_SDA"
+      },
+      "value": "HDR4",
+      "name": "HDR4"
+    },
+    "U7": {
+      "footprint": "SOT563",
+      "pins": {
+        "2": "A_GND",
+        "5": "A_VDD",
+        "1": "A_SCL",
+        "6": "A_SDA",
+        "3": "A_ALERT",
+        "4": "A_ADD0"
+      },
+      "value": "TMP102AIDRLR",
+      "name": "SOT563"
+    },
+    "W4": {
+      "footprint": "HDR3",
+      "pins": {
+        "1": "A_GND",
+        "3": "A_VDD",
+        "2": "A_ADD0"
+      },
+      "value": "HDR3",
+      "name": "HDR3"
+    },
+    "C9": {
+      "footprint": "C0805",
+      "pins": {
+        "2": "A_GND",
+        "1": "A_VDD"
+      },
+      "value": "100nF",
+      "name": "C0805"
+    },
+    "R18": {
+      "footprint": "R0805",
+      "pins": {
+        "1": "A_VDD",
+        "2": "A_ALERT"
+      },
+      "value": "10k",
+      "name": "R0805"
+    },
+    "R1": {
+      "footprint": "R0805",
+      "pins": {
+        "1": "A_VDD",
+        "2": "A_SCL"
+      },
+      "value": "3.3k",
+      "name": "R0805"
+    },
+    "R2": {
+      "footprint": "R0805",
+      "pins": {
+        "1": "A_VDD",
+        "2": "A_SDA"
+      },
+      "value": "3.3k",
+      "name": "R0805"
+    }
+  },
+  "session_closed": true
+}

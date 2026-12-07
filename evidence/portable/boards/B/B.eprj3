@@ -1,0 +1,62 @@
+{
+  "name": "B",
+  "format": "folder",
+  "archive": false,
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "pcb_count": 1,
+  "default_sheet": "2335558af8a1a04b",
+  "profile": {
+    "boards": {
+      "b5c289c48b724209": {
+        "uuid": "b5c289c48b724209",
+        "source": "",
+        "title": "B",
+        "zIndex": 1,
+        "version": "1796306293375",
+        "updateTime": 1796306293375
+      }
+    },
+    "schematics": {
+      "9a5bf2d8f7759a6f": {
+        "uuid": "9a5bf2d8f7759a6f",
+        "source": "",
+        "name": "Schematic1",
+        "board": "b5c289c48b724209",
+        "version": "1796306293375",
+        "updateTime": 1796306293375
+      }
+    },
+    "sheets": {
+      "2335558af8a1a04b": {
+        "uuid": "2335558af8a1a04b",
+        "source": "",
+        "title": "P1",
+        "schematic_uuid": "9a5bf2d8f7759a6f",
+        "zIndex": 1,
+        "version": "1796306293375",
+        "updateTime": 1796306293375
+      }
+    },
+    "pcbs": {
+      "65984fa8416b488f": {
+        "uuid": "65984fa8416b488f",
+        "source": "",
+        "title": "PCB1",
+        "board": "b5c289c48b724209",
+        "parent_uuid": "",
+        "version": "1796306293375",
+        "updateTime": 1796306293375
+      }
+    },
+    "panels": {},
+    "blockSymbols": {},
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "2335558af8a1a04b"
+  },
+  "content": "BoardWeaver  /  B"
+}
