@@ -51,18 +51,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('original',type=Path)
     parser.add_argument('revised',type=Path)
+    parser.add_argument('--receipt',type=Path,required=True)
     args = parser.parse_args()
     receipt = {'status':'FAIL'}
+    checkpoint = args.receipt.with_suffix('.stage')
     try:
+        checkpoint.write_text('importing pcbnew and wx')
         import pcbnew
         import wx
         # The packaged importer uses wxWidgets. On a hosted Linux runner use xvfb-run.
+        checkpoint.write_text('starting wx application')
         app = wx.GetApp() or wx.App(False)
         wx.Log.SetActiveTarget(wx.LogStderr())
         manager = getattr(pcbnew,'PCB_IO_MGR',None) or pcbnew.IO_MGR
         receipt.update(kicad_version=pcbnew.GetBuildVersion(),api=manager.__name__+'.Load(EAGLE)')
         print('KiCad '+receipt['kicad_version']+' / '+receipt['api'], file=sys.stderr,flush=True)
+        checkpoint.write_text('reading original board')
         old, old_pads, receipt['original'] = snapshot(manager,args.original)
+        checkpoint.write_text('reading revised board')
         new, new_pads, receipt['revised'] = snapshot(manager,args.revised)
         require(old.keys()==new.keys(), 'Imported footprint reference set changed')
         require(old_pads==new_pads, 'Imported pad/net assignment changed: '+
@@ -78,7 +84,7 @@ def main():
                        pad_net_map_sha256=sha256(content).hexdigest())
     except Exception as exc:
         receipt['error'] = type(exc).__name__+': '+str(exc)
-    print(json.dumps(receipt,ensure_ascii=False,indent=2),flush=True)
+    args.receipt.write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf-8')
     return 0 if receipt['status']=='PASS' else 1
 
 

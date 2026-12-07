@@ -48,21 +48,37 @@ jobs:
         run: |
           base=SparkFun_TMP102_Qwiic.brd
           rc=0
-          timeout 120s xvfb-run -a /usr/bin/python3 "$RUNNER_TEMP/kicad_readback.py" "$RUNNER_TEMP/input/$base" "$RUNNER_TEMP/eagle/approved/revised/$base" > "$RUNNER_TEMP/readback.json" 2>"$RUNNER_TEMP/readback.log" || rc=$?
-          cat "$RUNNER_TEMP/readback.log" "$RUNNER_TEMP/readback.json"
+          timeout 120s xvfb-run -a /usr/bin/python3 -u "$RUNNER_TEMP/kicad_readback.py" "$RUNNER_TEMP/input/$base" "$RUNNER_TEMP/eagle/approved/revised/$base" --receipt "$RUNNER_TEMP/readback.json" > "$RUNNER_TEMP/readback.log" 2>&1 || rc=$?
+          cat "$RUNNER_TEMP/readback.log"
           python3 - <<'PY'
-          import json, os
+          import json, os, sys
           from pathlib import Path
           root=Path(os.environ["RUNNER_TEMP"])
+          ok=False
           try:
               r=json.loads((root/"readback.json").read_bytes())
-              line=(f"KiCad {r['kicad_version']} / {r['imported_refs']} references / {r['original']['connected_eagle_pads']} connected pads / {r['original']['connected_eagle_nets']} nets" if r["status"]=="PASS" else r.get("error","FAIL"))
-          except ValueError:
-              line="Missing receipt / "+(root/"readback.log").read_text(errors="replace")[-190:]
+              if r["status"]!="PASS":
+                  raise ValueError(r.get("error","Importer failed"))
+              for side in ["original","revised"]:
+                  if (r[side]["connected_eagle_pads"],r[side]["connected_eagle_nets"])!=(42,10):
+                      raise ValueError("Incomplete EAGLE connectivity in "+side)
+              if r["imported_refs"]<15 or r["changed_values"]!={"R1":["4.7k","10000"],"R2":["4.7k","10000"]}:
+                  raise ValueError("Incomplete KiCad component readback")
+              line=f"KiCad {r['kicad_version']} / {r['imported_refs']} references / 42 connected pads / 10 nets"
+              ok=True
+          except (KeyError,ValueError,OSError) as exc:
+              log=(root/"readback.log").read_text(errors="replace").strip()
+              stage=root/"readback.stage"
+              checkpoint=stage.read_text() if stage.exists() else "before Python main"
+              line=f"{type(exc).__name__}: {exc} | {checkpoint} | {log[-140:]}"
+          line=" ".join(line.split())[:240]
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:
-              print("summary="+" ".join(line.split())[:230],file=f)
+              print("summary="+line,file=f)
+          if not ok:
+              print("::error::"+line)
+              sys.exit(1)
           PY
           exit "$rc"
       - name: Readback receipt · ${{ steps.kicad.outputs.summary }}
         if: always() && steps.kicad.outcome != 'skipped'
-        run: cat "$RUNNER_TEMP/readback.json" >> "$GITHUB_STEP_SUMMARY"
+        run: test -s "$RUNNER_TEMP/readback.json" && cat "$RUNNER_TEMP/readback.json" >> "$GITHUB_STEP_SUMMARY"
